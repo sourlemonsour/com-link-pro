@@ -683,7 +683,7 @@
         onAirLabel.textContent = "ON AIR / FULL DUPLEX";
         onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-red-400 uppercase";
         onAirNames.textContent = [...talkingTx, ...talkingRx].join(" • ");
-        onAirNames.className = "text-lg font-mono-tech font-extrabold text-white truncate min-h-[28px]";
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-red-400 truncate min-h-[28px]";
       } else if (talkingTx.length > 0) {
         onAirBanner.style.borderColor = "#ef4444";
         onAirLabel.textContent = "ON AIR / TRANSMITTING";
