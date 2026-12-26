@@ -169,4 +169,157 @@
             <div class="text-[9px] font-mono-tech font-bold tracking-widest text-emerald-400/80 uppercase">CH</div>
             <div id="displayRoom" class="text-lg font-mono-tech font-extrabold tracking-widest text-emerald-300 leading-tight">----</div>
           </div>
-          <div class="rounded-xl bg
+          <div class="rounded-xl bg-slate-900/90 border border-amber-400/40 px-2.5 py-1.5 text-left">
+            <div class="text-[9px] font-mono-tech font-bold tracking-widest text-amber-300/80 uppercase">UNIT</div>
+            <div id="displayName" class="text-lg font-mono-tech font-extrabold text-amber-200 leading-tight truncate">----</div>
+          </div>
+        </div>
+        <div id="onAirLabel" class="text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">CHANNEL CLEAR</div>
+        <div id="onAirNames" class="text-lg font-mono-tech font-extrabold text-slate-300 truncate min-h-[28px]">READY</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-400/35 border border-slate-400/60" data-no-touch="true">
+        <button id="modePttBtn" type="button" class="py-2 rounded-lg text-xs font-extrabold tracking-wider bg-slate-900 text-white shadow transition">
+          PTT (長押し)
+        </button>
+        <button id="modeHfBtn" type="button" class="py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition">
+          HANDS-FREE
+        </button>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between px-1 mb-1.5">
+          <span class="text-[10px] font-bold tracking-widest text-slate-600 uppercase">Connected Units</span>
+          <span id="unitCount" class="text-[10px] font-mono-tech font-bold text-slate-700">0 ONLINE</span>
+        </div>
+        <div id="unitList" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <div class="pt-1 flex flex-col items-center">
+        <div class="lamp-bezel w-40 h-40 rounded-full p-3 flex items-center justify-center">
+          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
+            <span id="lampSubTop" class="text-[9px] font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
+            <span id="lampMain" class="text-xl font-black tracking-widest">STANDBY</span>
+            <span id="lampSubBottom" class="text-[9px] font-semibold opacity-75">短タップ切替 / 長押しPTT</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1" data-no-touch="true">
+        <div class="flex items-center justify-between">
+          <label for="sidetoneSlider" class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
+          <span id="sidetoneValue" class="text-[10px] font-mono-tech font-bold text-slate-900">0%</span>
+        </div>
+        <input id="sidetoneSlider" type="range" min="0" max="100" value="0" class="w-full h-1.5 rounded-lg cursor-pointer" />
+        <div class="text-[9px] text-slate-600 text-right">※イヤホン推奨（スピーカー時は0%にしてください）</div>
+      </div>
+
+      <div class="pt-0.5 flex items-center justify-between" data-no-touch="true">
+        <span class="text-[9px] font-mono-tech font-bold text-slate-600">TOUCH ANYWHERE</span>
+        <button id="disconnectBtn" type="button"
+          class="px-3.5 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition">
+          DISCONNECT / 退室
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="audioContainer" class="hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, get, push, onValue, onChildAdded, onChildRemoved, onDisconnect, remove, update
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBvzp3xee8Rlis9EbqdA1X-2g5PZnIWRI0",
+      authDomain: "com-link-pro.firebaseapp.com",
+      databaseURL: "https://com-link-pro-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "com-link-pro",
+      storageBucket: "com-link-pro.firebasestorage.app",
+      messagingSenderId: "709688116866",
+      appId: "1:709688116866:web:a55e9bac3d4ab0eef8969b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    };
+
+    const LONG_PRESS_MS = 260;
+
+    const touchOverlay = document.getElementById("touchOverlay");
+    const setupView = document.getElementById("setupView");
+    const intercomView = document.getElementById("intercomView");
+    const roomInput = document.getElementById("roomInput");
+    const nameInput = document.getElementById("nameInput");
+    const presetButtons = Array.from(document.querySelectorAll(".preset-btn"));
+    const randomRoomBtn = document.getElementById("randomRoomBtn");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const setupError = document.getElementById("setupError");
+    const connDot = document.getElementById("connDot");
+    const connText = document.getElementById("connText");
+    const wakeBadge = document.getElementById("wakeBadge");
+    const displayRoom = document.getElementById("displayRoom");
+    const displayName = document.getElementById("displayName");
+    const onAirBanner = document.getElementById("onAirBanner");
+    const onAirLabel = document.getElementById("onAirLabel");
+    const onAirNames = document.getElementById("onAirNames");
+    const unitCount = document.getElementById("unitCount");
+    const unitList = document.getElementById("unitList");
+    const modePttBtn = document.getElementById("modePttBtn");
+    const modeHfBtn = document.getElementById("modeHfBtn");
+    const talkLamp = document.getElementById("talkLamp");
+    const lampSubTop = document.getElementById("lampSubTop");
+    const lampMain = document.getElementById("lampMain");
+    const lampSubBottom = document.getElementById("lampSubBottom");
+    const sidetoneSlider = document.getElementById("sidetoneSlider");
+    const sidetoneValue = document.getElementById("sidetoneValue");
+    const audioContainer = document.getElementById("audioContainer");
+
+    let rawStream = null;
+    let processedStream = null;
+    let audioCtx = null;
+    let txGainNode = null;
+    let sidetoneGainNode = null;
+    let wakeLock = null;
+    let sidetoneLevel = 0;
+
+    let roomId = "";
+    let myId = "";
+    let myName = "";
+    let talkMode = "ptt";
+    let isTalking = false;
+    let peers = {};
+    let members = {};
+    let unsubs = [];
+
+    let activePointerId = null;
+    let pressStartTime = 0;
+    let holdTimer = null;
+    let isLongPressHold = false;
+    let stateBeforeHold = false;
+
+    function highlightPreset(value) {
+      const normalized = (value || "").trim().toLowerCase();
+      presetButtons.forEach(btn => {
+        const match = (btn.dataset.preset || "").toLowerCase() === normalized;
+        btn.className = match
+          ? "preset-btn px-1 py-2 rounded-lg bg-slate-900 text-white border border-slate-950 text-[11px] font-bold whitespace-nowrap shadow active:scale-95 transition"
+          : "preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition";
+      });
+    }
+
+    presetButtons.forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const preset = btn.dataset.preset || "";
+        nameInput.value = preset;
+        highlightPreset
