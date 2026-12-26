@@ -164,15 +164,9 @@
     <!-- ACTIVE INTERCOM VIEW -->
     <div id="intercomView" class="hidden pt-3 pb-2 space-y-3.5">
       <div id="onAirBanner" class="lcd-panel rounded-2xl p-3 text-center transition-all">
-        <div class="grid grid-cols-2 gap-2 mb-2.5">
-          <div class="rounded-xl bg-slate-900/90 border border-emerald-500/40 px-2.5 py-1.5 text-left">
-            <div class="text-[9px] font-mono-tech font-bold tracking-widest text-emerald-400/80 uppercase">CH</div>
-            <div id="displayRoom" class="text-lg font-mono-tech font-extrabold tracking-widest text-emerald-300 leading-tight">----</div>
-          </div>
-          <div class="rounded-xl bg-slate-900/90 border border-amber-400/40 px-2.5 py-1.5 text-left">
-            <div class="text-[9px] font-mono-tech font-bold tracking-widest text-amber-300/80 uppercase">UNIT</div>
-            <div id="displayName" class="text-lg font-mono-tech font-extrabold text-amber-200 leading-tight truncate">----</div>
-          </div>
+        <div class="flex items-center justify-between text-base font-mono-tech font-bold text-white mb-2 px-1">
+          <span>CH: <strong id="displayRoom" class="text-white font-extrabold">----</strong></span>
+          <span>UNIT: <strong id="displayName" class="text-white font-extrabold">----</strong></span>
         </div>
         <div id="onAirLabel" class="text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">CHANNEL CLEAR</div>
         <div id="onAirNames" class="text-lg font-mono-tech font-extrabold text-slate-300 truncate min-h-[28px]">READY</div>
@@ -322,4 +316,586 @@
         e.preventDefault();
         const preset = btn.dataset.preset || "";
         nameInput.value = preset;
-        highlightPreset
+        highlightPreset(preset);
+        clearError();
+      });
+    });
+
+    nameInput.addEventListener("input", () => {
+      highlightPreset(nameInput.value);
+      clearError();
+    });
+
+    randomRoomBtn.addEventListener("click", () => {
+      roomInput.value = String(Math.floor(1000 + Math.random() * 9000));
+      clearError();
+    });
+
+    roomInput.addEventListener("input", () => {
+      roomInput.value = roomInput.value.replace(/\D/g, "").slice(0, 4);
+      clearError();
+    });
+
+    function showError(msg) {
+      setupError.textContent = msg;
+      setupError.classList.remove("hidden");
+    }
+
+    function clearError() {
+      setupError.classList.add("hidden");
+    }
+
+    async function syncSelfPresence() {
+      if (!roomId || !myId || !myName) return;
+      const memberRef = ref(db, `rooms/${roomId}/members/${myId}`);
+      const mySignalsRef = ref(db, `rooms/${roomId}/signals/${myId}`);
+      try {
+        await set(memberRef, {
+          name: myName,
+          talking: Boolean(isTalking),
+          joinedAt: Date.now()
+        });
+      } catch (e) {
+        console.warn("Presence set failed", e);
+      }
+      try {
+        onDisconnect(memberRef).remove();
+        onDisconnect(mySignalsRef).remove();
+      } catch (e) {
+        console.warn("onDisconnect register failed", e);
+      }
+    }
+
+    async function requestWakeLock() {
+      if (!("wakeLock" in navigator)) return;
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeBadge.classList.remove("hidden");
+        wakeLock.addEventListener("release", () => wakeBadge.classList.add("hidden"));
+      } catch {
+        wakeBadge.classList.add("hidden");
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try { await wakeLock.release(); } catch {}
+        wakeLock = null;
+      }
+      wakeBadge.classList.add("hidden");
+    }
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState === "visible" && roomId && myId && myName) {
+        await requestWakeLock();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const currentSelf = members[myId];
+        if (!currentSelf || !currentSelf.name) {
+          await syncSelfPresence();
+        } else {
+          update(ref(db, `rooms/${roomId}/members/${myId}`), {
+            name: myName,
+            talking: Boolean(isTalking)
+          }).catch(() => {});
+        }
+        displayRoom.textContent = roomId;
+        displayName.textContent = myName;
+      }
+    });
+
+    function setupAudioPipeline(stream) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+
+      const source = audioCtx.createMediaStreamSource(stream);
+      const highpass = audioCtx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.value = 120;
+      highpass.Q.value = 0.7;
+
+      const lowpass = audioCtx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 3800;
+      lowpass.Q.value = 0.7;
+
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -24;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.15;
+
+      txGainNode = audioCtx.createGain();
+      txGainNode.gain.value = 0;
+
+      const dest = audioCtx.createMediaStreamDestination();
+      sidetoneGainNode = audioCtx.createGain();
+      sidetoneGainNode.gain.value = 0;
+
+      source.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(compressor);
+      compressor.connect(txGainNode);
+      txGainNode.connect(dest);
+      txGainNode.connect(sidetoneGainNode);
+      sidetoneGainNode.connect(audioCtx.destination);
+
+      return dest.stream;
+    }
+
+    function applySidetoneGain() {
+      if (!sidetoneGainNode || !audioCtx) return;
+      const target = isTalking ? sidetoneLevel * 0.65 : 0;
+      sidetoneGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.02);
+    }
+
+    sidetoneSlider.addEventListener("input", () => {
+      const val = Number(sidetoneSlider.value);
+      sidetoneValue.textContent = `${val}%`;
+      sidetoneLevel = val / 100;
+      applySidetoneGain();
+    });
+
+    function setConnectionStatus(status) {
+      if (status === "online") {
+        connDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse-dot";
+        connText.textContent = "ONLINE";
+      } else if (status === "connecting") {
+        connDot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse-dot";
+        connText.textContent = "LINKING";
+      } else {
+        connDot.className = "w-2 h-2 rounded-full bg-slate-500";
+        connText.textContent = "STANDBY";
+      }
+    }
+
+    function syncLampAndOverlay() {
+      touchOverlay.classList.toggle("tx-active", isTalking);
+      touchOverlay.classList.toggle("hold-armed", !isTalking && isLongPressHold);
+
+      talkLamp.classList.remove("armed", "tx");
+      if (isTalking) {
+        talkLamp.classList.add("tx");
+        lampSubTop.textContent = "ON AIR";
+        lampMain.textContent = "TX LIVE";
+        lampSubBottom.textContent = isLongPressHold ? "離すと消灯" : "再タップで消灯";
+      } else if (isLongPressHold) {
+        talkLamp.classList.add("armed");
+        lampSubTop.textContent = "PTT ARMED";
+        lampMain.textContent = "HOLD";
+        lampSubBottom.textContent = "送信準備中";
+      } else {
+        lampSubTop.textContent = "TALLY LAMP";
+        lampMain.textContent = "STANDBY";
+        lampSubBottom.textContent = "短タップ切替 / 長押しPTT";
+      }
+    }
+
+    function updateTalkState(talking) {
+      isTalking = talking;
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      if (txGainNode && audioCtx) {
+        txGainNode.gain.setTargetAtTime(talking ? 1 : 0, audioCtx.currentTime, 0.015);
+      }
+      if (processedStream) {
+        processedStream.getAudioTracks().forEach(track => { track.enabled = talking; });
+      }
+      applySidetoneGain();
+      if (roomId && myId && myName) {
+        update(ref(db, `rooms/${roomId}/members/${myId}`), {
+          name: myName,
+          talking
+        }).catch(() => {});
+      }
+      syncLampAndOverlay();
+    }
+
+    function setMode(mode) {
+      talkMode = mode;
+      if (mode === "ptt") {
+        modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-slate-900 text-white shadow transition";
+        modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+        updateTalkState(false);
+      } else {
+        modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-emerald-600 text-white shadow transition";
+        modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+        updateTalkState(true);
+      }
+    }
+
+    function clearGestureTimers() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    }
+
+    function startGesture(pointerId) {
+      if (intercomView.classList.contains("hidden")) return;
+      if (activePointerId !== null) return;
+
+      activePointerId = pointerId;
+      pressStartTime = Date.now();
+      isLongPressHold = false;
+      stateBeforeHold = isTalking;
+
+      clearGestureTimers();
+      holdTimer = setTimeout(() => {
+        if (activePointerId !== pointerId) return;
+        isLongPressHold = true;
+        updateTalkState(true);
+      }, LONG_PRESS_MS);
+    }
+
+    function endGesture(pointerId) {
+      if (activePointerId !== pointerId) return;
+      clearGestureTimers();
+
+      const elapsed = Date.now() - pressStartTime;
+      const wasHold = isLongPressHold;
+
+      activePointerId = null;
+      isLongPressHold = false;
+      syncLampAndOverlay();
+
+      if (wasHold) {
+        updateTalkState(talkMode === "hf" ? stateBeforeHold : false);
+      } else if (elapsed < LONG_PRESS_MS) {
+        const nextState = !isTalking;
+        talkMode = nextState ? "hf" : "ptt";
+        if (talkMode === "ptt") {
+          modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-slate-900 text-white shadow transition";
+          modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+        } else {
+          modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-emerald-600 text-white shadow transition";
+          modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+        }
+        updateTalkState(nextState);
+      }
+    }
+
+    function isExcludedTarget(target) {
+      if (!target || !(target instanceof Element)) return false;
+      return Boolean(
+        target.closest("[data-no-touch='true']") ||
+        target.closest("button") ||
+        target.closest("input") ||
+        target.closest("a") ||
+        target.closest("#unitList")
+      );
+    }
+
+    window.addEventListener("pointerdown", e => {
+      if (intercomView.classList.contains("hidden")) return;
+      if (isExcludedTarget(e.target)) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+
+      e.preventDefault();
+      startGesture(e.pointerId);
+    });
+
+    window.addEventListener("pointerup", e => {
+      if (e.pointerId === activePointerId) endGesture(e.pointerId);
+    });
+
+    window.addEventListener("pointercancel", e => {
+      if (e.pointerId === activePointerId) {
+        clearGestureTimers();
+        activePointerId = null;
+        isLongPressHold = false;
+        updateTalkState(false);
+      }
+    });
+
+    function renderUnitsAndBanner() {
+      const validEntries = Object.entries(members).filter(([_, info]) => {
+        return info && typeof info.name === "string" && info.name.trim().length > 0;
+      });
+
+      unitCount.textContent = `${validEntries.length} ONLINE`;
+      unitList.innerHTML = "";
+
+      const talkingTx = [];
+      const talkingRx = [];
+
+      validEntries.forEach(([id, info]) => {
+        const unitName = info.name.trim();
+        const isMe = id === myId;
+        const isTx = isMe && Boolean(info.talking);
+        const isRx = !isMe && Boolean(info.talking);
+        if (isTx) talkingTx.push(unitName);
+        if (isRx) talkingRx.push(unitName);
+
+        const card = document.createElement("div");
+        card.className = `unit-card rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 ${isTx ? "tx" : isRx ? "rx" : ""}`;
+
+        const left = document.createElement("div");
+        left.className = "flex items-center gap-1.5 min-w-0";
+
+        const dot = document.createElement("span");
+        dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${
+          isTx ? "bg-red-500 animate-pulse-dot" : isRx ? "bg-emerald-500 animate-pulse-dot" : "bg-slate-400"
+        }`;
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "text-xs font-bold text-slate-900 truncate";
+        nameEl.textContent = unitName + (isMe ? " (YOU)" : "");
+
+        left.appendChild(dot);
+        left.appendChild(nameEl);
+
+        const badge = document.createElement("span");
+        badge.className = `text-[9px] font-mono-tech font-extrabold px-1.5 py-0.5 rounded shrink-0 ${
+          isTx ? "bg-red-600 text-white" : isRx ? "bg-emerald-600 text-white" : "bg-slate-300 text-slate-600"
+        }`;
+        badge.textContent = isTx ? "TX" : isRx ? "RX" : "IDLE";
+
+        card.appendChild(left);
+        card.appendChild(badge);
+        unitList.appendChild(card);
+      });
+
+      if (talkingTx.length > 0 && talkingRx.length > 0) {
+        onAirBanner.style.borderColor = "#ef4444";
+        onAirLabel.textContent = "ON AIR / FULL DUPLEX";
+        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-red-400 uppercase";
+        onAirNames.textContent = [...talkingTx, ...talkingRx].join(" • ");
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-white truncate min-h-[28px]";
+      } else if (talkingTx.length > 0) {
+        onAirBanner.style.borderColor = "#ef4444";
+        onAirLabel.textContent = "ON AIR / TRANSMITTING";
+        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-red-400 uppercase";
+        onAirNames.textContent = talkingTx.join(" • ");
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-red-300 truncate min-h-[28px]";
+      } else if (talkingRx.length > 0) {
+        onAirBanner.style.borderColor = "#10b981";
+        onAirLabel.textContent = "RECEIVING / TALKING";
+        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-emerald-400 uppercase";
+        onAirNames.textContent = talkingRx.join(" • ");
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-emerald-300 truncate min-h-[28px]";
+      } else {
+        onAirBanner.style.borderColor = "#4a5564";
+        onAirLabel.textContent = "CHANNEL CLEAR";
+        onAirLabel.className = "text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase";
+        onAirNames.textContent = "READY";
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-slate-300 truncate min-h-[28px]";
+      }
+    }
+
+    function sendSignal(toId, payload) {
+      return push(ref(db, `rooms/${roomId}/signals/${toId}`), { from: myId, ...payload });
+    }
+
+    function createPeerConnection(peerId) {
+      if (peers[peerId]) return peers[peerId];
+      const pc = new RTCPeerConnection(rtcConfig);
+      peers[peerId] = pc;
+
+      if (processedStream) {
+        processedStream.getTracks().forEach(track => pc.addTrack(track, processedStream));
+      }
+      pc.onicecandidate = e => {
+        if (e.candidate) sendSignal(peerId, { type: "candidate", candidate: e.candidate.toJSON() });
+      };
+      pc.ontrack = e => {
+        let audio = document.getElementById(`audio-${peerId}`);
+        if (!audio) {
+          audio = document.createElement("audio");
+          audio.id = `audio-${peerId}`;
+          audio.autoplay = true;
+          audio.playsInline = true;
+          audioContainer.appendChild(audio);
+        }
+        audio.srcObject = e.streams[0];
+        audio.play().catch(() => {});
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") cleanupPeer(peerId);
+      };
+      return pc;
+    }
+
+    function cleanupPeer(peerId) {
+      if (peers[peerId]) {
+        try { peers[peerId].close(); } catch {}
+        delete peers[peerId];
+      }
+      const audio = document.getElementById(`audio-${peerId}`);
+      if (audio) audio.remove();
+    }
+
+    function getWithTimeout(dbRef, ms = 3000) {
+      return Promise.race([
+        get(dbRef),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))
+      ]);
+    }
+
+    async function connectRoom() {
+      clearError();
+      const r = roomInput.value.trim();
+      const n = nameInput.value.trim();
+      if (!/^\d{4}$/.test(r)) return showError("4桁のルームIDを入力してください。");
+      if (!n) return showError("ユニット名を入力または選択してください。");
+
+      connectBtn.disabled = true;
+      setConnectionStatus("connecting");
+
+      try {
+        try {
+          const snap = await getWithTimeout(ref(db, `rooms/${r}/members`), 3000);
+          const existingMembers = snap.val() || {};
+          const normalizedNew = n.toLowerCase();
+          const isDuplicate = Object.values(existingMembers).some(info => {
+            return info && typeof info.name === "string" && info.name.trim().toLowerCase() === normalizedNew;
+          });
+          if (isDuplicate) {
+            setConnectionStatus("standby");
+            connectBtn.disabled = false;
+            return showError(`チャンネル ${r} では「${n}」は使用中です（退室直後は数秒待つか別名にしてください）。`);
+          }
+        } catch (checkErr) {
+          console.warn("Duplicate check skipped:", checkErr);
+        }
+
+        try {
+          rawStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: { ideal: true },
+              noiseSuppression: { ideal: true },
+              autoGainControl: { ideal: true },
+              channelCount: 1
+            }
+          });
+          processedStream = setupAudioPipeline(rawStream);
+          processedStream.getAudioTracks().forEach(t => { t.enabled = false; });
+        } catch {
+          setConnectionStatus("standby");
+          connectBtn.disabled = false;
+          return showError("マイクの使用が許可されませんでした。ブラウザ設定を確認してください。");
+        }
+
+        await requestWakeLock();
+
+        roomId = r;
+        myName = n;
+        myId = "u_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+
+        await syncSelfPresence();
+
+        const membersRef = ref(db, `rooms/${roomId}/members`);
+        const mySignalsRef = ref(db, `rooms/${roomId}/signals/${myId}`);
+
+        const unsubMembers = onValue(membersRef, snap => {
+          members = snap.val() || {};
+          renderUnitsAndBanner();
+        });
+
+        const unsubAdded = onChildAdded(membersRef, async snap => {
+          const peerId = snap.key;
+          if (!peerId || peerId === myId) return;
+          if (myId > peerId) {
+            const pc = createPeerConnection(peerId);
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await sendSignal(peerId, { type: "offer", sdp: offer.sdp });
+          }
+        });
+
+        const unsubRemoved = onChildRemoved(membersRef, snap => {
+          const peerId = snap.key;
+          if (peerId) cleanupPeer(peerId);
+        });
+
+        const unsubSignals = onChildAdded(mySignalsRef, async snap => {
+          const data = snap.val();
+          const sigKey = snap.key;
+          if (!data || !data.from) return;
+          const peerId = data.from;
+          try {
+            if (data.type === "offer") {
+              const pc = createPeerConnection(peerId);
+              await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp: data.sdp }));
+              const answer = await pc.createAnswer();
+              await pc.setLocalDescription(answer);
+              await sendSignal(peerId, { type: "answer", sdp: answer.sdp });
+            } else if (data.type === "answer") {
+              const pc = peers[peerId];
+              if (pc && pc.signalingState === "have-local-offer") {
+                await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: data.sdp }));
+              }
+            } else if (data.type === "candidate" && data.candidate) {
+              const pc = createPeerConnection(peerId);
+              await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+            }
+          } catch (e) {
+            console.warn("Signal error", e);
+          } finally {
+            remove(ref(db, `rooms/${roomId}/signals/${myId}/${sigKey}`)).catch(() => {});
+          }
+        });
+
+        unsubs = [unsubMembers, unsubAdded, unsubRemoved, unsubSignals];
+
+        displayRoom.textContent = roomId;
+        displayName.textContent = myName;
+        setupView.classList.add("hidden");
+        intercomView.classList.remove("hidden");
+        setConnectionStatus("online");
+        setMode("ptt");
+        syncLampAndOverlay();
+      } catch (err) {
+        console.error("connectRoom error:", err);
+        setConnectionStatus("standby");
+        showError(`入室エラーが発生しました: ${err?.message || "再読み込みしてもう一度お試しください"}`);
+      } finally {
+        connectBtn.disabled = false;
+      }
+    }
+
+    async function disconnectRoom() {
+      clearGestureTimers();
+      activePointerId = null;
+      isLongPressHold = false;
+      syncLampAndOverlay();
+
+      unsubs.forEach(fn => { try { fn(); } catch {} });
+      unsubs = [];
+      Object.keys(peers).forEach(cleanupPeer);
+      peers = {};
+
+      if (roomId && myId) {
+        await remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
+        await remove(ref(db, `rooms/${roomId}/signals/${myId}`)).catch(() => {});
+      }
+
+      if (rawStream) { rawStream.getTracks().forEach(t => t.stop()); rawStream = null; }
+      if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
+      if (audioCtx) { try { await audioCtx.close(); } catch {} audioCtx = null; }
+      txGainNode = null;
+      sidetoneGainNode = null;
+
+      await releaseWakeLock();
+
+      members = {};
+      isTalking = false;
+      roomId = "";
+      myId = "";
+      myName = "";
+      intercomView.classList.add("hidden");
+      setupView.classList.remove("hidden");
+      setConnectionStatus("standby");
+    }
+
+    connectBtn.addEventListener("click", connectRoom);
+    disconnectBtn.addEventListener("click", disconnectRoom);
+    modePttBtn.addEventListener("click", () => setMode("ptt"));
+    modeHfBtn.addEventListener("click", () => setMode("hf"));
+
+    window.addEventListener("beforeunload", () => {
+      if (roomId && myId) remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
+    });
+  </script>
+</body>
+</html>
