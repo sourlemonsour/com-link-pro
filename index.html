@@ -291,6 +291,7 @@
     let myName = "";
     let talkMode = "ptt";
     let isTalking = false;
+    let isDisconnecting = false;
     let peers = {};
     let members = {};
     let unsubs = [];
@@ -427,11 +428,11 @@
       compressor.release.value = 0.15;
 
       txGainNode = audioCtx.createGain();
-      txGainNode.gain.value = 0;
+      txGainNode.gain.value = 0.0001;
 
       const dest = audioCtx.createMediaStreamDestination();
       sidetoneGainNode = audioCtx.createGain();
-      sidetoneGainNode.gain.value = 0;
+      sidetoneGainNode.gain.value = 0.0001;
 
       source.connect(highpass);
       highpass.connect(lowpass);
@@ -446,8 +447,29 @@
 
     function applySidetoneGain() {
       if (!sidetoneGainNode || !audioCtx) return;
-      const target = isTalking ? sidetoneLevel * 0.65 : 0;
+      const target = isTalking ? Math.max(0.0001, sidetoneLevel * 0.65) : 0.0001;
       sidetoneGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.02);
+    }
+
+    function fadeOutAudioBeforeClose(ms = 35) {
+      if (audioCtx && audioCtx.state === "running") {
+        const now = audioCtx.currentTime;
+        if (txGainNode) {
+          try {
+            txGainNode.gain.cancelScheduledValues(now);
+            txGainNode.gain.setValueAtTime(Math.max(0.0001, txGainNode.gain.value), now);
+            txGainNode.gain.exponentialRampToValueAtTime(0.0001, now + ms / 1000);
+          } catch {}
+        }
+        if (sidetoneGainNode) {
+          try {
+            sidetoneGainNode.gain.cancelScheduledValues(now);
+            sidetoneGainNode.gain.setValueAtTime(Math.max(0.0001, sidetoneGainNode.gain.value), now);
+            sidetoneGainNode.gain.exponentialRampToValueAtTime(0.0001, now + ms / 1000);
+          } catch {}
+        }
+      }
+      return new Promise(resolve => setTimeout(resolve, ms));
     }
 
     sidetoneSlider.addEventListener("input", () => {
@@ -496,13 +518,13 @@
       isTalking = talking;
       if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       if (txGainNode && audioCtx) {
-        txGainNode.gain.setTargetAtTime(talking ? 1 : 0, audioCtx.currentTime, 0.015);
+        txGainNode.gain.setTargetAtTime(talking ? 1 : 0.0001, audioCtx.currentTime, 0.015);
       }
       if (processedStream) {
         processedStream.getAudioTracks().forEach(track => { track.enabled = talking; });
       }
       applySidetoneGain();
-      if (roomId && myId && myName) {
+      if (roomId && myId && myName && !isDisconnecting) {
         update(ref(db, `rooms/${roomId}/members/${myId}`), {
           name: myName,
           talking
@@ -722,7 +744,11 @@
         delete peers[peerId];
       }
       const audio = document.getElementById(`audio-${peerId}`);
-      if (audio) audio.remove();
+      if (audio) {
+        try { audio.pause(); } catch {}
+        audio.srcObject = null;
+        audio.remove();
+      }
     }
 
     function getWithTimeout(dbRef, ms = 3000) {
@@ -740,6 +766,7 @@
       if (!n) return showError("ユニット名を入力または選択してください。");
 
       connectBtn.disabled = true;
+      isDisconnecting = false;
       setConnectionStatus("connecting");
 
       try {
@@ -854,7 +881,11 @@
       }
     }
 
-    async function disconnectRoom() {
+    async function disconnectRoom({ silentExit = false } = {}) {
+      if (isDisconnecting) return;
+      isDisconnecting = true;
+      isTalking = false;
+
       clearGestureTimers();
       activePointerId = null;
       isLongPressHold = false;
@@ -862,12 +893,18 @@
 
       unsubs.forEach(fn => { try { fn(); } catch {} });
       unsubs = [];
+
+      await fadeOutAudioBeforeClose(silentExit ? 10 : 35);
+
       Object.keys(peers).forEach(cleanupPeer);
       peers = {};
 
       if (roomId && myId) {
-        await remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
-        await remove(ref(db, `rooms/${roomId}/signals/${myId}`)).catch(() => {});
+        const memberPromise = remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
+        const signalPromise = remove(ref(db, `rooms/${roomId}/signals/${myId}`)).catch(() => {});
+        if (!silentExit) {
+          await Promise.all([memberPromise, signalPromise]);
+        }
       }
 
       if (rawStream) { rawStream.getTracks().forEach(t => t.stop()); rawStream = null; }
@@ -876,26 +913,41 @@
       txGainNode = null;
       sidetoneGainNode = null;
 
-      await releaseWakeLock();
+      if (!silentExit) {
+        await releaseWakeLock();
+      }
 
       members = {};
-      isTalking = false;
       roomId = "";
       myId = "";
       myName = "";
+      isDisconnecting = false;
       intercomView.classList.add("hidden");
       setupView.classList.remove("hidden");
       setConnectionStatus("standby");
     }
 
     connectBtn.addEventListener("click", connectRoom);
-    disconnectBtn.addEventListener("click", disconnectRoom);
+    disconnectBtn.addEventListener("click", () => disconnectRoom({ silentExit: false }));
     modePttBtn.addEventListener("click", () => setMode("ptt"));
     modeHfBtn.addEventListener("click", () => setMode("hf"));
 
-    window.addEventListener("beforeunload", () => {
-      if (roomId && myId) remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
-    });
+    function handlePageExit() {
+      if (roomId && myId) {
+        remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
+      }
+      if (audioCtx && audioCtx.state === "running") {
+        try {
+          const now = audioCtx.currentTime;
+          if (txGainNode) txGainNode.gain.setValueAtTime(0.0001, now);
+          if (sidetoneGainNode) sidetoneGainNode.gain.setValueAtTime(0.0001, now);
+          audioCtx.close().catch(() => {});
+        } catch {}
+      }
+    }
+
+    window.addEventListener("pagehide", handlePageExit);
+    window.addEventListener("beforeunload", handlePageExit);
   </script>
 </body>
 </html>
