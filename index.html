@@ -75,6 +75,9 @@
       border-color: #10b981;
       box-shadow: 0 0 16px rgba(16,185,129,0.35);
     }
+    input[type="range"] {
+      accent-color: #1e293b;
+    }
     @keyframes pulseDot {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.35; }
@@ -98,9 +101,12 @@
         <div class="text-[10px] font-bold tracking-[0.22em] text-slate-600 uppercase">Studio Silver Series</div>
         <h1 class="text-xl font-extrabold tracking-tight text-slate-900">COM-LINK <span class="text-slate-600 font-semibold">PRO</span></h1>
       </div>
-      <div id="connBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/10 border border-slate-400/60">
-        <span id="connDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-        <span id="connText" class="text-[10px] font-mono-tech font-bold tracking-wider text-slate-700">STANDBY</span>
+      <div class="flex items-center gap-1.5">
+        <span id="wakeBadge" class="hidden text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 border border-amber-600/40">AWAKE</span>
+        <div id="connBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/10 border border-slate-400/60">
+          <span id="connDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="connText" class="text-[10px] font-mono-tech font-bold tracking-wider text-slate-700">STANDBY</span>
+        </div>
       </div>
     </div>
 
@@ -139,7 +145,7 @@
     </div>
 
     <!-- ACTIVE INTERCOM VIEW -->
-    <div id="intercomView" class="hidden pt-3 pb-2 space-y-3.5">
+    <div id="intercomView" class="hidden pt-3 pb-2 space-y-3">
       <!-- LCD Status / ON AIR Banner -->
       <div id="onAirBanner" class="lcd-panel rounded-2xl p-3 text-center transition-all">
         <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-400 mb-1.5 px-1">
@@ -166,21 +172,32 @@
           <span class="text-[10px] font-bold tracking-widest text-slate-600 uppercase">Connected Units</span>
           <span id="unitCount" class="text-[10px] font-mono-tech font-bold text-slate-700">1 ONLINE</span>
         </div>
-        <div id="unitList" class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-0.5"></div>
+        <div id="unitList" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
       </div>
 
       <!-- PTT / Talk Control -->
       <div class="pt-1 flex flex-col items-center">
         <button id="pttButton" type="button"
-          class="ptt-btn w-44 h-44 rounded-full flex flex-col items-center justify-center gap-1 text-slate-800 cursor-pointer">
-          <span id="pttStateLabel" class="text-[11px] font-mono-tech font-extrabold tracking-[0.2em] opacity-80">HOLD TO TALK</span>
+          class="ptt-btn w-40 h-40 rounded-full flex flex-col items-center justify-center gap-1 text-slate-800 cursor-pointer">
+          <span id="pttStateLabel" class="text-[10px] font-mono-tech font-extrabold tracking-[0.2em] opacity-80">HOLD TO TALK</span>
           <span id="pttMainLabel" class="text-2xl font-black tracking-widest">PTT</span>
           <span id="pttSubLabel" class="text-[10px] font-semibold opacity-70">Spaceキー対応</span>
         </button>
       </div>
 
+      <!-- Sidetone Control -->
+      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1">
+        <div class="flex items-center justify-between">
+          <label for="sidetoneSlider" class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
+          <span id="sidetoneValue" class="text-[10px] font-mono-tech font-bold text-slate-900">0%</span>
+        </div>
+        <input id="sidetoneSlider" type="range" min="0" max="100" value="0" class="w-full h-1.5 rounded-lg cursor-pointer" />
+        <div class="text-[9px] text-slate-600 text-right">※イヤホン推奨（スピーカー時は0%にしてください）</div>
+      </div>
+
       <!-- Leave -->
-      <div class="pt-1 flex justify-end">
+      <div class="pt-0.5 flex items-center justify-between">
+        <span class="text-[9px] font-mono-tech font-bold text-slate-600">VOICE FILTER: ON</span>
         <button id="disconnectBtn" type="button"
           class="px-3.5 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition">
           DISCONNECT / 退室
@@ -229,6 +246,7 @@
     const setupError = document.getElementById("setupError");
     const connDot = document.getElementById("connDot");
     const connText = document.getElementById("connText");
+    const wakeBadge = document.getElementById("wakeBadge");
     const displayRoom = document.getElementById("displayRoom");
     const displayName = document.getElementById("displayName");
     const onAirBanner = document.getElementById("onAirBanner");
@@ -242,10 +260,19 @@
     const pttStateLabel = document.getElementById("pttStateLabel");
     const pttMainLabel = document.getElementById("pttMainLabel");
     const pttSubLabel = document.getElementById("pttSubLabel");
+    const sidetoneSlider = document.getElementById("sidetoneSlider");
+    const sidetoneValue = document.getElementById("sidetoneValue");
     const audioContainer = document.getElementById("audioContainer");
 
     // State
-    let localStream = null;
+    let rawStream = null;
+    let processedStream = null;
+    let audioCtx = null;
+    let txGainNode = null;
+    let sidetoneGainNode = null;
+    let wakeLock = null;
+    let sidetoneLevel = 0; // 0.0 to 1.0
+
     let roomId = "";
     let myId = "";
     let myName = "";
@@ -254,6 +281,99 @@
     let peers = {}; // peerId -> RTCPeerConnection
     let members = {}; // id -> { name, talking, joinedAt }
     let unsubs = [];
+
+    // Wake Lock helpers
+    async function requestWakeLock() {
+      if (!("wakeLock" in navigator)) return;
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeBadge.classList.remove("hidden");
+        wakeLock.addEventListener("release", () => {
+          wakeBadge.classList.add("hidden");
+        });
+      } catch {
+        wakeBadge.classList.add("hidden");
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try { await wakeLock.release(); } catch {}
+        wakeLock = null;
+      }
+      wakeBadge.classList.add("hidden");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && roomId) {
+        requestWakeLock();
+      }
+    });
+
+    // Audio processing (Voice band filter + Compressor + Sidetone)
+    function setupAudioPipeline(stream) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+
+      const source = audioCtx.createMediaStreamSource(stream);
+
+      // Highpass: cut wind, AC rumble, handling noise (< 120Hz)
+      const highpass = audioCtx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.value = 120;
+      highpass.Q.value = 0.7;
+
+      // Lowpass: cut hiss / high-frequency non-voice noise (> 3800Hz)
+      const lowpass = audioCtx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 3800;
+      lowpass.Q.value = 0.7;
+
+      // Compressor: stabilize voice volume & prevent clipping during duplex talk
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -24;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.15;
+
+      // Transmit gate gain (controlled by PTT / Hands-Free)
+      txGainNode = audioCtx.createGain();
+      txGainNode.gain.value = 0;
+
+      // Destination stream for WebRTC
+      const dest = audioCtx.createMediaStreamDestination();
+
+      // Sidetone gain -> local speakers/headphones
+      sidetoneGainNode = audioCtx.createGain();
+      sidetoneGainNode.gain.value = 0;
+
+      source.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(compressor);
+      compressor.connect(txGainNode);
+      txGainNode.connect(dest);
+      txGainNode.connect(sidetoneGainNode);
+      sidetoneGainNode.connect(audioCtx.destination);
+
+      return dest.stream;
+    }
+
+    function applySidetoneGain() {
+      if (!sidetoneGainNode || !audioCtx) return;
+      const target = isTalking ? sidetoneLevel * 0.65 : 0;
+      sidetoneGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.02);
+    }
+
+    sidetoneSlider.addEventListener("input", () => {
+      const val = Number(sidetoneSlider.value);
+      sidetoneValue.textContent = `${val}%`;
+      sidetoneLevel = val / 100;
+      applySidetoneGain();
+    });
 
     // Presets
     document.querySelectorAll(".preset-btn").forEach(btn => {
@@ -294,11 +414,19 @@
 
     function updateTalkState(talking) {
       isTalking = talking;
-      if (localStream) {
-        localStream.getAudioTracks().forEach(track => {
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      if (txGainNode && audioCtx) {
+        txGainNode.gain.setTargetAtTime(talking ? 1 : 0, audioCtx.currentTime, 0.015);
+      }
+      if (processedStream) {
+        processedStream.getAudioTracks().forEach(track => {
           track.enabled = talking;
         });
       }
+      applySidetoneGain();
+
       if (roomId && myId) {
         update(ref(db, `rooms/${roomId}/members/${myId}`), { talking }).catch(() => {});
       }
@@ -415,8 +543,8 @@
       const pc = new RTCPeerConnection(rtcConfig);
       peers[peerId] = pc;
 
-      if (localStream) {
-        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      if (processedStream) {
+        processedStream.getTracks().forEach(track => pc.addTrack(track, processedStream));
       }
 
       pc.onicecandidate = e => {
@@ -474,13 +602,16 @@
       setConnectionStatus("connecting");
 
       try {
-        localStream = await navigator.mediaDevices.getUserMedia({
+        rawStream = await navigator.mediaDevices.getUserMedia({
           audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
+            echoCancellation: { ideal: true },
+            noiseSuppression: { ideal: true },
+            autoGainControl: { ideal: true },
+            channelCount: 1
           }
         });
+        processedStream = setupAudioPipeline(rawStream);
+        processedStream.getAudioTracks().forEach(t => t.enabled = false);
       } catch (err) {
         setConnectionStatus("standby");
         connectBtn.disabled = false;
@@ -488,12 +619,11 @@
         return;
       }
 
+      await requestWakeLock();
+
       roomId = r;
       myName = n;
       myId = "u_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
-
-      // Start muted in PTT mode
-      localStream.getAudioTracks().forEach(t => t.enabled = false);
 
       const memberRef = ref(db, `rooms/${roomId}/members/${myId}`);
       const mySignalsRef = ref(db, `rooms/${roomId}/signals/${myId}`);
@@ -507,14 +637,12 @@
       onDisconnect(memberRef).remove();
       onDisconnect(mySignalsRef).remove();
 
-      // Listen members
       const membersRef = ref(db, `rooms/${roomId}/members`);
       const unsubMembers = onValue(membersRef, snap => {
         members = snap.val() || {};
         renderUnitsAndBanner();
       });
 
-      // Offer to newly added peers (deterministic: higher ID initiates)
       const unsubAdded = onChildAdded(membersRef, async snap => {
         const peerId = snap.key;
         if (!peerId || peerId === myId) return;
@@ -531,7 +659,6 @@
         if (peerId) cleanupPeer(peerId);
       });
 
-      // Listen signals addressed to me
       const unsubSignals = onChildAdded(mySignalsRef, async snap => {
         const data = snap.val();
         const sigKey = snap.key;
@@ -584,10 +711,22 @@
         await remove(ref(db, `rooms/${roomId}/signals/${myId}`)).catch(() => {});
       }
 
-      if (localStream) {
-        localStream.getTracks().forEach(t => t.stop());
-        localStream = null;
+      if (rawStream) {
+        rawStream.getTracks().forEach(t => t.stop());
+        rawStream = null;
       }
+      if (processedStream) {
+        processedStream.getTracks().forEach(t => t.stop());
+        processedStream = null;
+      }
+      if (audioCtx) {
+        try { await audioCtx.close(); } catch {}
+        audioCtx = null;
+      }
+      txGainNode = null;
+      sidetoneGainNode = null;
+
+      await releaseWakeLock();
 
       members = {};
       isTalking = false;
@@ -604,7 +743,6 @@
     modePttBtn.addEventListener("click", () => setMode("ptt"));
     modeHfBtn.addEventListener("click", () => setMode("hf"));
 
-    // PTT pointer events
     pttButton.addEventListener("pointerdown", e => {
       e.preventDefault();
       if (talkMode === "ptt") {
@@ -623,7 +761,6 @@
     window.addEventListener("pointerup", stopPtt);
     window.addEventListener("pointercancel", stopPtt);
 
-    // Spacebar PTT for desktop
     window.addEventListener("keydown", e => {
       if (e.code === "Space" && !intercomView.classList.contains("hidden") && talkMode === "ptt" && !e.repeat) {
         e.preventDefault();
