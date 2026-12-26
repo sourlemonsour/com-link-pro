@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COM-LINK PRO | Studio Silver Intercom</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #d8dde3 0%, #c5cbd3 50%, #dce1e7 100%);
+      color: #1e242c;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    .brushed-metal {
+      background: linear-gradient(180deg, #e8ecf0 0%, #d4dae1 45%, #c8cfd7 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.9),
+        inset 0 -1px 0 rgba(0,0,0,0.12),
+        0 14px 35px rgba(25,35,50,0.22);
+      border: 1px solid #aeb7c2;
+    }
+    .lcd-panel {
+      background: linear-gradient(180deg, #1b222a 0%, #242d38 100%);
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.65), 0 1px 0 rgba(255,255,255,0.7);
+      border: 1px solid #4a5564;
+    }
+    .screw {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f3f6f9, #8d97a4);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.45), 0 1px 0 rgba(255,255,255,0.8);
+      position: relative;
+    }
+    .screw::after {
+      content: ""; position: absolute; top: 50%; left: 18%; right: 18%; height: 1.5px;
+      background: #4d5661; transform: translateY(-50%) rotate(28deg);
+    }
+    .ptt-btn {
+      background: linear-gradient(180deg, #f1f4f7 0%, #ced5de 55%, #b5bec9 100%);
+      box-shadow:
+        0 8px 18px rgba(20,30,45,0.28),
+        inset 0 2px 0 rgba(255,255,255,0.95),
+        inset 0 -4px 8px rgba(0,0,0,0.15);
+      border: 2px solid #8f99a6;
+      transition: all 0.08s ease;
+      touch-action: none;
+    }
+    .ptt-btn.active-tx {
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 60%, #991b1b 100%);
+      border-color: #7f1d1d;
+      color: #ffffff;
+      box-shadow:
+        0 0 28px rgba(239,68,68,0.65),
+        inset 0 3px 10px rgba(0,0,0,0.35);
+      transform: scale(0.97);
+    }
+    .unit-card {
+      background: linear-gradient(180deg, #f5f7f9 0%, #e1e6ec 100%);
+      border: 1px solid #b3bcc7;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 2px 6px rgba(0,0,0,0.08);
+      transition: all 0.12s ease;
+    }
+    .unit-card.tx {
+      background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+      border-color: #ef4444;
+      box-shadow: 0 0 16px rgba(239,68,68,0.35);
+    }
+    .unit-card.rx {
+      background: linear-gradient(180deg, #d1fae5 0%, #a7f3d0 100%);
+      border-color: #10b981;
+      box-shadow: 0 0 16px rgba(16,185,129,0.35);
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .animate-pulse-dot { animation: pulseDot 1s infinite; }
+  </style>
+</head>
+<body class="flex items-center justify-center p-3 sm:p-6">
+
+  <!-- Main Chassis -->
+  <div class="w-full max-w-md brushed-metal rounded-3xl p-4 sm:p-5 relative">
+    <!-- Corner Screws -->
+    <div class="screw absolute top-3 left-3"></div>
+    <div class="screw absolute top-3 right-3"></div>
+    <div class="screw absolute bottom-3 left-3"></div>
+    <div class="screw absolute bottom-3 right-3"></div>
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-2 pt-1 pb-3 border-b border-slate-400/50">
+      <div>
+        <div class="text-[10px] font-bold tracking-[0.22em] text-slate-600 uppercase">Studio Silver Series</div>
+        <h1 class="text-xl font-extrabold tracking-tight text-slate-900">COM-LINK <span class="text-slate-600 font-semibold">PRO</span></h1>
+      </div>
+      <div id="connBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/10 border border-slate-400/60">
+        <span id="connDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span id="connText" class="text-[10px] font-mono-tech font-bold tracking-wider text-slate-700">STANDBY</span>
+      </div>
+    </div>
+
+    <!-- SETUP VIEW -->
+    <div id="setupView" class="pt-4 pb-2 space-y-4">
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold tracking-wider text-slate-700 uppercase">4桁ルームID</label>
+          <button id="randomRoomBtn" type="button" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">ランダム生成</button>
+        </div>
+        <input id="roomInput" type="text" inputmode="numeric" maxlength="4" placeholder="1234"
+          class="w-full lcd-panel rounded-xl px-4 py-3 text-center text-3xl font-mono-tech font-extrabold tracking-[0.45em] text-emerald-400 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-500" />
+      </div>
+
+      <div class="space-y-2">
+        <label class="text-xs font-bold tracking-wider text-slate-700 uppercase block">ユニット名（コールサイン）</label>
+        <input id="nameInput" type="text" maxlength="14" placeholder="例: Cam-1"
+          class="w-full bg-white/85 border border-slate-400 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-600 shadow-inner" />
+
+        <!-- Quick Select (Always 1 Row) -->
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-preset="Switcher" class="preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition">Switcher</button>
+          <button type="button" data-preset="Cam-1" class="preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition">Cam-1</button>
+          <button type="button" data-preset="Cam-2" class="preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition">Cam-2</button>
+          <button type="button" data-preset="Cam-3" class="preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition">Cam-3</button>
+        </div>
+      </div>
+
+      <p id="setupError" class="text-xs font-bold text-red-600 text-center hidden"></p>
+
+      <button id="connectBtn" type="button"
+        class="w-full py-3.5 rounded-xl bg-gradient-to-b from-slate-800 to-slate-950 text-white font-extrabold tracking-widest text-sm shadow-lg hover:from-slate-700 hover:to-slate-900 active:scale-[0.98] transition">
+        CONNECT / 入室
+      </button>
+      <p class="text-[11px] text-center text-slate-600">※ 入室時にマイクの使用を「許可」してください</p>
+    </div>
+
+    <!-- ACTIVE INTERCOM VIEW -->
+    <div id="intercomView" class="hidden pt-3 pb-2 space-y-3.5">
+      <!-- LCD Status / ON AIR Banner -->
+      <div id="onAirBanner" class="lcd-panel rounded-2xl p-3 text-center transition-all">
+        <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-400 mb-1.5 px-1">
+          <span>CH: <strong id="displayRoom" class="text-slate-200">----</strong></span>
+          <span>UNIT: <strong id="displayName" class="text-slate-200">----</strong></span>
+        </div>
+        <div id="onAirLabel" class="text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">CHANNEL CLEAR</div>
+        <div id="onAirNames" class="text-lg font-mono-tech font-extrabold text-slate-300 truncate min-h-[28px]">READY</div>
+      </div>
+
+      <!-- Mode Switcher (PTT / HANDS-FREE) -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-400/35 border border-slate-400/60">
+        <button id="modePttBtn" type="button" class="py-2 rounded-lg text-xs font-extrabold tracking-wider bg-slate-900 text-white shadow transition">
+          PTT (長押し)
+        </button>
+        <button id="modeHfBtn" type="button" class="py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition">
+          HANDS-FREE
+        </button>
+      </div>
+
+      <!-- Connected Units -->
+      <div>
+        <div class="flex items-center justify-between px-1 mb-1.5">
+          <span class="text-[10px] font-bold tracking-widest text-slate-600 uppercase">Connected Units</span>
+          <span id="unitCount" class="text-[10px] font-mono-tech font-bold text-slate-700">1 ONLINE</span>
+        </div>
+        <div id="unitList" class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <!-- PTT / Talk Control -->
+      <div class="pt-1 flex flex-col items-center">
+        <button id="pttButton" type="button"
+          class="ptt-btn w-44 h-44 rounded-full flex flex-col items-center justify-center gap-1 text-slate-800 cursor-pointer">
+          <span id="pttStateLabel" class="text-[11px] font-mono-tech font-extrabold tracking-[0.2em] opacity-80">HOLD TO TALK</span>
+          <span id="pttMainLabel" class="text-2xl font-black tracking-widest">PTT</span>
+          <span id="pttSubLabel" class="text-[10px] font-semibold opacity-70">Spaceキー対応</span>
+        </button>
+      </div>
+
+      <!-- Leave -->
+      <div class="pt-1 flex justify-end">
+        <button id="disconnectBtn" type="button"
+          class="px-3.5 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition">
+          DISCONNECT / 退室
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden remote audio container -->
+  <div id="audioContainer" class="hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, push, onValue, onChildAdded, onChildRemoved, onDisconnect, remove, update
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBvzp3xee8Rlis9EbqdA1X-2g5PZnIWRI0",
+      authDomain: "com-link-pro.firebaseapp.com",
+      databaseURL: "https://com-link-pro-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "com-link-pro",
+      storageBucket: "com-link-pro.firebasestorage.app",
+      messagingSenderId: "709688116866",
+      appId: "1:709688116866:web:a55e9bac3d4ab0eef8969b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    };
+
+    // UI Elements
+    const setupView = document.getElementById("setupView");
+    const intercomView = document.getElementById("intercomView");
+    const roomInput = document.getElementById("roomInput");
+    const nameInput = document.getElementById("nameInput");
+    const randomRoomBtn = document.getElementById("randomRoomBtn");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const setupError = document.getElementById("setupError");
+    const connDot = document.getElementById("connDot");
+    const connText = document.getElementById("connText");
+    const displayRoom = document.getElementById("displayRoom");
+    const displayName = document.getElementById("displayName");
+    const onAirBanner = document.getElementById("onAirBanner");
+    const onAirLabel = document.getElementById("onAirLabel");
+    const onAirNames = document.getElementById("onAirNames");
+    const unitCount = document.getElementById("unitCount");
+    const unitList = document.getElementById("unitList");
+    const modePttBtn = document.getElementById("modePttBtn");
+    const modeHfBtn = document.getElementById("modeHfBtn");
+    const pttButton = document.getElementById("pttButton");
+    const pttStateLabel = document.getElementById("pttStateLabel");
+    const pttMainLabel = document.getElementById("pttMainLabel");
+    const pttSubLabel = document.getElementById("pttSubLabel");
+    const audioContainer = document.getElementById("audioContainer");
+
+    // State
+    let localStream = null;
+    let roomId = "";
+    let myId = "";
+    let myName = "";
+    let talkMode = "ptt"; // "ptt" | "hf"
+    let isTalking = false;
+    let peers = {}; // peerId -> RTCPeerConnection
+    let members = {}; // id -> { name, talking, joinedAt }
+    let unsubs = [];
+
+    // Presets
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        nameInput.value = btn.dataset.preset;
+      });
+    });
+
+    randomRoomBtn.addEventListener("click", () => {
+      roomInput.value = String(Math.floor(1000 + Math.random() * 9000));
+    });
+
+    roomInput.addEventListener("input", () => {
+      roomInput.value = roomInput.value.replace(/\D/g, "").slice(0, 4);
+    });
+
+    function showError(msg) {
+      setupError.textContent = msg;
+      setupError.classList.remove("hidden");
+    }
+
+    function clearError() {
+      setupError.classList.add("hidden");
+    }
+
+    function setConnectionStatus(status) {
+      if (status === "online") {
+        connDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse-dot";
+        connText.textContent = "ONLINE";
+      } else if (status === "connecting") {
+        connDot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse-dot";
+        connText.textContent = "LINKING";
+      } else {
+        connDot.className = "w-2 h-2 rounded-full bg-slate-500";
+        connText.textContent = "STANDBY";
+      }
+    }
+
+    function updateTalkState(talking) {
+      isTalking = talking;
+      if (localStream) {
+        localStream.getAudioTracks().forEach(track => {
+          track.enabled = talking;
+        });
+      }
+      if (roomId && myId) {
+        update(ref(db, `rooms/${roomId}/members/${myId}`), { talking }).catch(() => {});
+      }
+      renderPttButton();
+    }
+
+    function setMode(mode) {
+      talkMode = mode;
+      if (mode === "ptt") {
+        modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-slate-900 text-white shadow transition";
+        modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+        updateTalkState(false);
+      } else {
+        modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-emerald-600 text-white shadow transition";
+        modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+        updateTalkState(true);
+      }
+      renderPttButton();
+    }
+
+    function renderPttButton() {
+      if (talkMode === "ptt") {
+        pttMainLabel.textContent = isTalking ? "ON AIR" : "PTT";
+        pttStateLabel.textContent = isTalking ? "TRANSMITTING" : "HOLD TO TALK";
+        pttSubLabel.textContent = "Spaceキー対応";
+      } else {
+        pttMainLabel.textContent = isTalking ? "MIC ON" : "MUTED";
+        pttStateLabel.textContent = isTalking ? "HANDS-FREE" : "TAP TO UNMUTE";
+        pttSubLabel.textContent = "タップでミュート切替";
+      }
+      pttButton.classList.toggle("active-tx", isTalking);
+    }
+
+    function renderUnitsAndBanner() {
+      const entries = Object.entries(members);
+      unitCount.textContent = `${entries.length} ONLINE`;
+      unitList.innerHTML = "";
+
+      const talkingTx = [];
+      const talkingRx = [];
+
+      entries.forEach(([id, info]) => {
+        const isMe = id === myId;
+        const isTx = isMe && info.talking;
+        const isRx = !isMe && info.talking;
+        if (isTx) talkingTx.push(info.name);
+        if (isRx) talkingRx.push(info.name);
+
+        const card = document.createElement("div");
+        card.className = `unit-card rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 ${isTx ? "tx" : isRx ? "rx" : ""}`;
+
+        const left = document.createElement("div");
+        left.className = "flex items-center gap-1.5 min-w-0";
+
+        const dot = document.createElement("span");
+        dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${
+          isTx ? "bg-red-500 animate-pulse-dot" : isRx ? "bg-emerald-500 animate-pulse-dot" : "bg-slate-400"
+        }`;
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "text-xs font-bold text-slate-900 truncate";
+        nameEl.textContent = info.name + (isMe ? " (YOU)" : "");
+
+        left.appendChild(dot);
+        left.appendChild(nameEl);
+
+        const badge = document.createElement("span");
+        badge.className = `text-[9px] font-mono-tech font-extrabold px-1.5 py-0.5 rounded shrink-0 ${
+          isTx ? "bg-red-600 text-white" : isRx ? "bg-emerald-600 text-white" : "bg-slate-300 text-slate-600"
+        }`;
+        badge.textContent = isTx ? "TX" : isRx ? "RX" : "IDLE";
+
+        card.appendChild(left);
+        card.appendChild(badge);
+        unitList.appendChild(card);
+      });
+
+      if (talkingTx.length > 0 && talkingRx.length > 0) {
+        onAirBanner.style.borderColor = "#ef4444";
+        onAirLabel.textContent = "ON AIR / FULL DUPLEX";
+        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-red-400 uppercase";
+        onAirNames.textContent = [...talkingTx, ...talkingRx].join(" • ");
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-white truncate min-h-[28px]";
+      } else if (talkingTx.length > 0) {
+        onAirBanner.style.borderColor = "#ef4444";
+        onAirLabel.textContent = "ON AIR / TRANSMITTING";
+        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-red-400 uppercase";
+        onAirNames.textContent = talkingTx.join(" • ");
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-red-300 truncate min-h-[28px]";
+      } else if (talkingRx.length > 0) {
+        onAirBanner.style.borderColor = "#10b981";
+        onAirLabel.textContent = "RECEIVING / TALKING";
+        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-emerald-400 uppercase";
+        onAirNames.textContent = talkingRx.join(" • ");
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-emerald-300 truncate min-h-[28px]";
+      } else {
+        onAirBanner.style.borderColor = "#4a5564";
+        onAirLabel.textContent = "CHANNEL CLEAR";
+        onAirLabel.className = "text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase";
+        onAirNames.textContent = "READY";
+        onAirNames.className = "text-lg font-mono-tech font-extrabold text-slate-300 truncate min-h-[28px]";
+      }
+    }
+
+    function sendSignal(toId, payload) {
+      return push(ref(db, `rooms/${roomId}/signals/${toId}`), {
+        from: myId,
+        ...payload
+      });
+    }
+
+    function createPeerConnection(peerId) {
+      if (peers[peerId]) return peers[peerId];
+      const pc = new RTCPeerConnection(rtcConfig);
+      peers[peerId] = pc;
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      }
+
+      pc.onicecandidate = e => {
+        if (e.candidate) {
+          sendSignal(peerId, { type: "candidate", candidate: e.candidate.toJSON() });
+        }
+      };
+
+      pc.ontrack = e => {
+        let audio = document.getElementById(`audio-${peerId}`);
+        if (!audio) {
+          audio = document.createElement("audio");
+          audio.id = `audio-${peerId}`;
+          audio.autoplay = true;
+          audio.playsInline = true;
+          audioContainer.appendChild(audio);
+        }
+        audio.srcObject = e.streams[0];
+        audio.play().catch(() => {});
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+          cleanupPeer(peerId);
+        }
+      };
+
+      return pc;
+    }
+
+    function cleanupPeer(peerId) {
+      if (peers[peerId]) {
+        try { peers[peerId].close(); } catch {}
+        delete peers[peerId];
+      }
+      const audio = document.getElementById(`audio-${peerId}`);
+      if (audio) audio.remove();
+    }
+
+    async function connectRoom() {
+      clearError();
+      const r = roomInput.value.trim();
+      const n = nameInput.value.trim();
+
+      if (!/^\d{4}$/.test(r)) {
+        showError("4桁のルームIDを入力してください。");
+        return;
+      }
+      if (!n) {
+        showError("ユニット名を入力または選択してください。");
+        return;
+      }
+
+      connectBtn.disabled = true;
+      setConnectionStatus("connecting");
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+      } catch (err) {
+        setConnectionStatus("standby");
+        connectBtn.disabled = false;
+        showError("マイクの使用が許可されませんでした。ブラウザ設定を確認してください。");
+        return;
+      }
+
+      roomId = r;
+      myName = n;
+      myId = "u_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+
+      // Start muted in PTT mode
+      localStream.getAudioTracks().forEach(t => t.enabled = false);
+
+      const memberRef = ref(db, `rooms/${roomId}/members/${myId}`);
+      const mySignalsRef = ref(db, `rooms/${roomId}/signals/${myId}`);
+
+      await set(memberRef, {
+        name: myName,
+        talking: false,
+        joinedAt: Date.now()
+      });
+
+      onDisconnect(memberRef).remove();
+      onDisconnect(mySignalsRef).remove();
+
+      // Listen members
+      const membersRef = ref(db, `rooms/${roomId}/members`);
+      const unsubMembers = onValue(membersRef, snap => {
+        members = snap.val() || {};
+        renderUnitsAndBanner();
+      });
+
+      // Offer to newly added peers (deterministic: higher ID initiates)
+      const unsubAdded = onChildAdded(membersRef, async snap => {
+        const peerId = snap.key;
+        if (!peerId || peerId === myId) return;
+        if (myId > peerId) {
+          const pc = createPeerConnection(peerId);
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await sendSignal(peerId, { type: "offer", sdp: offer.sdp });
+        }
+      });
+
+      const unsubRemoved = onChildRemoved(membersRef, snap => {
+        const peerId = snap.key;
+        if (peerId) cleanupPeer(peerId);
+      });
+
+      // Listen signals addressed to me
+      const unsubSignals = onChildAdded(mySignalsRef, async snap => {
+        const data = snap.val();
+        const sigKey = snap.key;
+        if (!data || !data.from) return;
+
+        const peerId = data.from;
+        try {
+          if (data.type === "offer") {
+            const pc = createPeerConnection(peerId);
+            await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp: data.sdp }));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await sendSignal(peerId, { type: "answer", sdp: answer.sdp });
+          } else if (data.type === "answer") {
+            const pc = peers[peerId];
+            if (pc && pc.signalingState === "have-local-offer") {
+              await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: data.sdp }));
+            }
+          } else if (data.type === "candidate" && data.candidate) {
+            const pc = createPeerConnection(peerId);
+            await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+          }
+        } catch (e) {
+          console.warn("Signal error", e);
+        } finally {
+          remove(ref(db, `rooms/${roomId}/signals/${myId}/${sigKey}`)).catch(() => {});
+        }
+      });
+
+      unsubs = [unsubMembers, unsubAdded, unsubRemoved, unsubSignals];
+
+      displayRoom.textContent = roomId;
+      displayName.textContent = myName;
+      setupView.classList.add("hidden");
+      intercomView.classList.remove("hidden");
+      setConnectionStatus("online");
+      setMode("ptt");
+      connectBtn.disabled = false;
+    }
+
+    async function disconnectRoom() {
+      unsubs.forEach(fn => { try { fn(); } catch {} });
+      unsubs = [];
+
+      Object.keys(peers).forEach(cleanupPeer);
+      peers = {};
+
+      if (roomId && myId) {
+        await remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
+        await remove(ref(db, `rooms/${roomId}/signals/${myId}`)).catch(() => {});
+      }
+
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+
+      members = {};
+      isTalking = false;
+      roomId = "";
+      myId = "";
+      intercomView.classList.add("hidden");
+      setupView.classList.remove("hidden");
+      setConnectionStatus("standby");
+    }
+
+    connectBtn.addEventListener("click", connectRoom);
+    disconnectBtn.addEventListener("click", disconnectRoom);
+
+    modePttBtn.addEventListener("click", () => setMode("ptt"));
+    modeHfBtn.addEventListener("click", () => setMode("hf"));
+
+    // PTT pointer events
+    pttButton.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      if (talkMode === "ptt") {
+        updateTalkState(true);
+      } else {
+        updateTalkState(!isTalking);
+      }
+    });
+
+    const stopPtt = () => {
+      if (talkMode === "ptt" && isTalking) {
+        updateTalkState(false);
+      }
+    };
+
+    window.addEventListener("pointerup", stopPtt);
+    window.addEventListener("pointercancel", stopPtt);
+
+    // Spacebar PTT for desktop
+    window.addEventListener("keydown", e => {
+      if (e.code === "Space" && !intercomView.classList.contains("hidden") && talkMode === "ptt" && !e.repeat) {
+        e.preventDefault();
+        updateTalkState(true);
+      }
+    });
+    window.addEventListener("keyup", e => {
+      if (e.code === "Space" && !intercomView.classList.contains("hidden") && talkMode === "ptt") {
+        e.preventDefault();
+        updateTalkState(false);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (roomId && myId) {
+        remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
