@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, textarea { user-select: text; -webkit-user-select: text; }
     body {
       font-family: 'Inter', sans-serif;
       background: linear-gradient(135deg, #d8dde3 0%, #c5cbd3 50%, #dce1e7 100%);
@@ -105,18 +106,14 @@
 </head>
 <body class="flex items-center justify-center p-3 sm:p-6">
 
-  <!-- Visual frame feedback for full-screen touch mode -->
   <div id="touchOverlay" class="touch-overlay"></div>
 
-  <!-- Main Chassis -->
   <div class="w-full max-w-md brushed-metal rounded-3xl p-4 sm:p-5 relative z-10">
-    <!-- Corner Screws -->
     <div class="screw absolute top-3 left-3"></div>
     <div class="screw absolute top-3 right-3"></div>
     <div class="screw absolute bottom-3 left-3"></div>
     <div class="screw absolute bottom-3 right-3"></div>
 
-    <!-- Header -->
     <div class="flex items-center justify-between px-2 pt-1 pb-3 border-b border-slate-400/50">
       <div>
         <div class="text-[10px] font-bold tracking-[0.22em] text-slate-600 uppercase">Studio Silver Series</div>
@@ -135,7 +132,7 @@
     <div id="setupView" class="pt-4 pb-2 space-y-4">
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
-          <label class="text-xs font-bold tracking-wider text-slate-700 uppercase">4桁ルームID</label>
+          <label for="roomInput" class="text-xs font-bold tracking-wider text-slate-700 uppercase">4桁ルームID</label>
           <button id="randomRoomBtn" type="button" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">ランダム生成</button>
         </div>
         <input id="roomInput" type="text" inputmode="numeric" maxlength="4" placeholder="1234"
@@ -143,12 +140,11 @@
       </div>
 
       <div class="space-y-2">
-        <label class="text-xs font-bold tracking-wider text-slate-700 uppercase block">ユニット名（コールサイン）</label>
-        <input id="nameInput" type="text" maxlength="14" placeholder="例: Cam-1"
-          class="w-full bg-white/85 border border-slate-400 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-600 shadow-inner" />
+        <label for="nameInput" class="text-xs font-bold tracking-wider text-slate-700 uppercase block">ユニット名（コールサイン）</label>
+        <input id="nameInput" type="text" maxlength="14" placeholder="例: Cam-1" autocomplete="off"
+          class="w-full bg-white/90 border border-slate-400 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-600 shadow-inner" />
 
-        <!-- Quick Select (Always 1 Row) -->
-        <div class="grid grid-cols-4 gap-1.5">
+        <div id="presetRow" class="grid grid-cols-4 gap-1.5">
           <button type="button" data-preset="Switcher" class="preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition">Switcher</button>
           <button type="button" data-preset="Cam-1" class="preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition">Cam-1</button>
           <button type="button" data-preset="Cam-2" class="preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition">Cam-2</button>
@@ -162,4 +158,15 @@
         class="w-full py-3.5 rounded-xl bg-gradient-to-b from-slate-800 to-slate-950 text-white font-extrabold tracking-widest text-sm shadow-lg hover:from-slate-700 hover:to-slate-900 active:scale-[0.98] transition">
         CONNECT / 入室
       </button>
-      <p class="text-[1
+      <p class="text-[11px] text-center text-slate-600">※ 入室時にマイクの使用を「許可」してください</p>
+    </div>
+
+    <!-- ACTIVE INTERCOM VIEW -->
+    <div id="intercomView" class="hidden pt-3 pb-2 space-y-3.5">
+      <div id="onAirBanner" class="lcd-panel rounded-2xl p-3 text-center transition-all">
+        <div class="grid grid-cols-2 gap-2 mb-2.5">
+          <div class="rounded-xl bg-slate-900/90 border border-emerald-500/40 px-2.5 py-1.5 text-left">
+            <div class="text-[9px] font-mono-tech font-bold tracking-widest text-emerald-400/80 uppercase">CH</div>
+            <div id="displayRoom" class="text-lg font-mono-tech font-extrabold tracking-widest text-emerald-300 leading-tight">----</div>
+          </div>
+          <div class="rounded-xl bg
