@@ -419,7 +419,7 @@
               <button type="button" data-fx="off" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
               <button type="button" data-fx="dandy" class="fx-btn h-full rounded-lg text-[10px] font-bold preset-btn transition">ダンディ</button>
               <button type="button" data-fx="helium" class="fx-btn h-full rounded-lg text-[10px] font-bold preset-btn transition">ヘリウム</button>
-              <button type="button" data-fx="minion" class="fx-btn h-full rounded-lg text-[10px] font-bold preset-btn transition">ミニオンズ</button>
+              <button type="button" data-fx="minion" class="fx-btn h-full rounded-lg text-[10px] font-bold preset-btn transition">ミニオン</button>
             </div>
           </div>
         </div>
@@ -630,7 +630,6 @@
         const count = Math.max(1, end - start);
         for (let i = start; i < end && i < bins.length; i++) sum += bins[i];
         const avg = sum / count / 255;
-        // 感度を落とし、最大でも8px程度に抑える
         const shaped = Math.pow(avg, 1.35) * 0.65;
         const h = Math.max(2, Math.min(8, Math.round(2 + shaped * 9)));
         recEqBars[idx].style.height = `${h}px`;
@@ -680,7 +679,7 @@
             const d = req.result;
             if (!d.objectStoreNames.contains("sessions")) d.createObjectStore("sessions", { keyPath: "sessionId" });
             if (!d.objectStoreNames.contains("chunks")) {
-              const s = d.objectStore("chunks", { keyPath: ["sessionId", "partIndex", "seq"] });
+              const s = d.createObjectStore("chunks", { keyPath: ["sessionId", "partIndex", "seq"] });
               s.createIndex("bySession", "sessionId", { unique: false });
             }
           };
@@ -1257,7 +1256,6 @@
         const pA = i / tableLen, pB = (pA + overlap) % 1;
         curveDelayA[i] = (modFreq >= 0 ? pA : 1 - pA) * bufferTime;
         curveDelayB[i] = (modFreq >= 0 ? pB : 1 - pB) * bufferTime;
-        // クロスフェードを少し丸めて粒の継ぎ目（宇宙人感）を低減
         curveGainA[i] = Math.pow(Math.sin(Math.PI * pA), 1.15);
         curveGainB[i] = Math.pow(Math.sin(Math.PI * pB), 1.15);
       }
@@ -1279,7 +1277,7 @@
 
     function applyVoiceFx(mode) {
       currentFxMode = mode;
-      const labelMap = { off: "OFF / BYPASS", dandy: "ダンディ (-5半音)", helium: "ヘリウム (+10半音)", minion: "ミニオンズ (解読不能)" };
+      const labelMap = { off: "OFF / BYPASS", dandy: "ダンディ (-5半音)", helium: "ヘリウム (+10半音)", minion: "ミニオン (解読不能)" };
       fxStatusText.textContent = labelMap[mode] || "OFF / BYPASS";
       quickOffBtn.className = mode === "off"
         ? "px-2 py-0.5 rounded bg-slate-600 text-white text-[9px] font-extrabold transition"
@@ -1294,7 +1292,6 @@
       clearFxRouting();
       if (mode === "off") { preFxNode.connect(txGainNode); return; }
       if (mode === "dandy") {
-        // 低音は維持しつつ、コンプ＋リミッタで音割れを抑制
         const bus = audioCtx.createGain(); bus.gain.value = 0.92;
         const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, -5, 0.092);
         const low = audioCtx.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 220; low.gain.value = 5.5;
@@ -1305,29 +1302,30 @@
         bus.connect(low); low.connect(lp); lp.connect(comp); comp.connect(trim); trim.connect(txGainNode);
         activeFxNodes = [...nodes, bus, low, lp, comp, trim];
       } else if (mode === "helium") {
-        // 音量跳ね上がり＆宇宙人っぽい揺れを抑えたヘリウム設定
-        const bus = audioCtx.createGain(); bus.gain.value = 0.84;
+        const bus = audioCtx.createGain(); bus.gain.value = 0.82;
         const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, 10, 0.105);
-        const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 320;
-        const pk = audioCtx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 1950; pk.Q.value = 0.85; pk.gain.value = 3.5;
-        const hs = audioCtx.createBiquadFilter(); hs.type = "highshelf"; hs.frequency.value = 2900; hs.gain.value = 2.5;
+        const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 380;
+        const pk = audioCtx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 1850; pk.Q.value = 0.9; pk.gain.value = 2.5;
+        const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3100; lp.Q.value = 0.7;
         const comp = audioCtx.createDynamicsCompressor();
-        comp.threshold.value = -22; comp.knee.value = 16; comp.ratio.value = 5;
-        const trim = audioCtx.createGain(); trim.gain.value = 0.78;
-        bus.connect(hp); hp.connect(pk); pk.connect(hs); hs.connect(comp); comp.connect(trim); trim.connect(txGainNode);
-        activeFxNodes = [...nodes, bus, hp, pk, hs, comp, trim];
+        comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.18;
+        const trim = audioCtx.createGain(); trim.gain.value = 0.80;
+        bus.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(comp); comp.connect(trim); trim.connect(txGainNode);
+        activeFxNodes = [...nodes, bus, hp, pk, lp, comp, trim];
       } else if (mode === "minion") {
-        const bus = audioCtx.createGain(); bus.gain.value = 1.05;
+        const bus = audioCtx.createGain(); bus.gain.value = 0.78;
         const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, 9, 0.065);
         const dly = audioCtx.createDelay(0.1); dly.delayTime.value = 0.018;
         const lfo = audioCtx.createOscillator(); lfo.frequency.value = 13.5;
         const depth = audioCtx.createGain(); depth.gain.value = 0.008;
         lfo.connect(depth); depth.connect(dly.delayTime);
         const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 420;
-        const out = audioCtx.createGain(); out.gain.value = 1.35;
-        bus.connect(dly); dly.connect(hp); hp.connect(out); out.connect(txGainNode);
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -22; comp.knee.value = 16; comp.ratio.value = 5.5; comp.attack.value = 0.003; comp.release.value = 0.12;
+        const trim = audioCtx.createGain(); trim.gain.value = 0.72;
+        bus.connect(dly); dly.connect(hp); hp.connect(comp); comp.connect(trim); trim.connect(txGainNode);
         lfo.start();
-        activeFxNodes = [...nodes, bus, dly, lfo, depth, hp, out];
+        activeFxNodes = [...nodes, bus, dly, lfo, depth, hp, comp, trim];
       }
     }
     fxButtons.forEach(btn => btn.addEventListener("click", (e) => {
