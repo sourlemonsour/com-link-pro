@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>COM-LINK PRO | Studio Silver Intercom</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
@@ -11,15 +11,32 @@
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     input, textarea { user-select: text; -webkit-user-select: text; }
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      overscroll-behavior: none;
+      margin: 0;
+      padding: 0;
+    }
     body {
       font-family: 'Inter', sans-serif;
       background: linear-gradient(135deg, #d8dde3 0%, #c5cbd3 50%, #dce1e7 100%);
       color: #1e242c;
-      min-height: 100vh;
-      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       touch-action: manipulation;
     }
     .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    /* 横向きでも縦レイアウト（max-w-md / 1カラム）を維持しつつ画面内に収める */
+    #appShell {
+      width: min(100vw - 16px, 430px);
+      max-height: calc(100dvh - 16px);
+      display: flex;
+      flex-direction: column;
+      transform-origin: center center;
+    }
     .brushed-metal {
       background: linear-gradient(180deg, #e8ecf0 0%, #d4dae1 45%, #c8cfd7 100%);
       box-shadow:
@@ -34,7 +51,7 @@
       border: 1px solid #4a5564;
     }
     .screw {
-      width: 10px; height: 10px; border-radius: 50%;
+      width: 9px; height: 9px; border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #f3f6f9, #8d97a4);
       box-shadow: inset 0 1px 2px rgba(0,0,0,0.45), 0 1px 0 rgba(255,255,255,0.8);
       position: relative;
@@ -82,17 +99,17 @@
     .touch-overlay {
       position: fixed;
       inset: 0;
-      z-index: 20;
+      z-index: 50;
       pointer-events: none;
       border: 4px solid transparent;
       transition: border-color 0.12s ease, box-shadow 0.12s ease;
     }
     .touch-overlay.hold-armed {
-      border-color: rgba(245, 158, 11, 0.75);
+      border-color: rgba(245, 158, 11, 0.8);
       box-shadow: inset 0 0 28px rgba(245, 158, 11, 0.25);
     }
     .touch-overlay.tx-active {
-      border-color: rgba(239, 68, 68, 0.85);
+      border-color: rgba(239, 68, 68, 0.9);
       box-shadow: inset 0 0 36px rgba(239, 68, 68, 0.28);
     }
     input[type="range"] {
@@ -100,8 +117,8 @@
     }
     .slide-track {
       position: relative;
-      height: 36px;
-      border-radius: 10px;
+      height: 32px;
+      border-radius: 9px;
       background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
       border: 1px solid #475569;
       box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
@@ -110,11 +127,11 @@
     }
     .slide-thumb {
       position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 58px;
-      height: 28px;
-      border-radius: 7px;
+      top: 2px;
+      left: 2px;
+      width: 54px;
+      height: 26px;
+      border-radius: 6px;
       background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
       border: 1px solid #94a3b8;
       box-shadow: 0 2px 6px rgba(0,0,0,0.45);
@@ -138,24 +155,25 @@
     .animate-pulse-dot { animation: pulseDot 1s infinite; }
   </style>
 </head>
-<body class="flex items-center justify-center p-3 sm:p-6">
+<body>
 
   <div id="touchOverlay" class="touch-overlay"></div>
 
-  <div class="w-full max-w-md brushed-metal rounded-3xl p-4 sm:p-5 relative z-10">
-    <div class="screw absolute top-3 left-3"></div>
-    <div class="screw absolute top-3 right-3"></div>
-    <div class="screw absolute bottom-3 left-3"></div>
-    <div class="screw absolute bottom-3 right-3"></div>
+  <div id="appShell" class="brushed-metal rounded-3xl px-3.5 py-3 relative z-10">
+    <div class="screw absolute top-2.5 left-2.5"></div>
+    <div class="screw absolute top-2.5 right-2.5"></div>
+    <div class="screw absolute bottom-2.5 left-2.5"></div>
+    <div class="screw absolute bottom-2.5 right-2.5"></div>
 
-    <div class="flex items-center justify-between px-2 pt-1 pb-3 border-b border-slate-400/50">
+    <!-- HEADER -->
+    <div class="flex items-center justify-between px-2 pt-0.5 pb-2 border-b border-slate-400/50 shrink-0">
       <div>
-        <div class="text-[10px] font-bold tracking-[0.22em] text-slate-600 uppercase">Studio Silver Series</div>
-        <h1 class="text-xl font-extrabold tracking-tight text-slate-900">COM-LINK <span class="text-slate-600 font-semibold">PRO</span></h1>
+        <div class="text-[9px] font-bold tracking-[0.22em] text-slate-600 uppercase leading-none">Studio Silver Series</div>
+        <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">COM-LINK <span class="text-slate-600 font-semibold">PRO</span></h1>
       </div>
       <div class="flex items-center gap-1.5">
         <span id="wakeBadge" class="hidden text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 border border-amber-600/40">AWAKE</span>
-        <div id="connBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/10 border border-slate-400/60">
+        <div id="connBadge" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800/10 border border-slate-400/60">
           <span id="connDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
           <span id="connText" class="text-[10px] font-mono-tech font-bold tracking-wider text-slate-700">STANDBY</span>
         </div>
@@ -163,20 +181,20 @@
     </div>
 
     <!-- SETUP VIEW -->
-    <div id="setupView" class="pt-4 pb-2 space-y-4">
-      <div class="space-y-1.5">
+    <div id="setupView" class="pt-3 pb-1 space-y-3">
+      <div class="space-y-1">
         <div class="flex items-center justify-between">
           <label for="roomInput" class="text-xs font-bold tracking-wider text-slate-700 uppercase">4桁ルームID</label>
           <button id="randomRoomBtn" type="button" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">ランダム生成</button>
         </div>
         <input id="roomInput" type="text" inputmode="numeric" maxlength="4" placeholder="1234"
-          class="w-full lcd-panel rounded-xl px-4 py-3 text-center text-3xl font-mono-tech font-extrabold tracking-[0.45em] text-emerald-400 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-500" />
+          class="w-full lcd-panel rounded-xl px-4 py-2.5 text-center text-3xl font-mono-tech font-extrabold tracking-[0.45em] text-emerald-400 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-500" />
       </div>
 
-      <div class="space-y-2">
+      <div class="space-y-1.5">
         <label for="nameInput" class="text-xs font-bold tracking-wider text-slate-700 uppercase block">ユニット名（コールサイン）</label>
         <input id="nameInput" type="text" maxlength="14" placeholder="例: Cam-1" autocomplete="off"
-          class="w-full bg-white/90 border border-slate-400 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-600 shadow-inner" />
+          class="w-full bg-white/90 border border-slate-400 rounded-xl px-3.5 py-2 text-base font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-600 shadow-inner" />
 
         <div id="presetRow" class="grid grid-cols-4 gap-1.5">
           <button type="button" data-preset="Switcher" class="preset-btn px-1 py-2 rounded-lg bg-slate-200 hover:bg-white border border-slate-400/80 text-[11px] font-bold text-slate-800 whitespace-nowrap shadow-sm active:scale-95 transition">Switcher</button>
@@ -189,90 +207,93 @@
       <p id="setupError" class="text-xs font-bold text-red-600 text-center hidden"></p>
 
       <button id="connectBtn" type="button"
-        class="w-full py-3.5 rounded-xl bg-gradient-to-b from-slate-800 to-slate-950 text-white font-extrabold tracking-widest text-sm shadow-lg hover:from-slate-700 hover:to-slate-900 active:scale-[0.98] transition">
+        class="w-full py-3 rounded-xl bg-gradient-to-b from-slate-800 to-slate-950 text-white font-extrabold tracking-widest text-sm shadow-lg hover:from-slate-700 hover:to-slate-900 active:scale-[0.98] transition">
         CONNECT / 入室
       </button>
-      <p class="text-[11px] text-center text-slate-600">※ 入室時にマイクの使用を「許可」してください</p>
+      <p class="text-[10px] text-center text-slate-600">※ 入室時にマイクの使用を「許可」してください</p>
     </div>
 
     <!-- ACTIVE INTERCOM VIEW -->
-    <div id="intercomView" class="hidden pt-3 pb-2 space-y-3">
-      <div id="onAirBanner" class="lcd-panel rounded-2xl p-3 text-center transition-all">
-        <div class="flex items-center justify-between text-base font-mono-tech font-bold text-white mb-2 px-1">
+    <div id="intercomView" class="hidden pt-2 pb-1 space-y-2">
+      <!-- LCD Banner -->
+      <div id="onAirBanner" class="lcd-panel rounded-2xl px-3 py-2 text-center transition-all">
+        <div class="flex items-center justify-between text-sm font-mono-tech font-bold text-white mb-1 px-1">
           <span>CH: <strong id="displayRoom" class="text-white font-extrabold">----</strong></span>
           <span>UNIT: <strong id="displayName" class="text-white font-extrabold">----</strong></span>
         </div>
-        <div id="onAirLabel" class="text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">CHANNEL CLEAR</div>
-        <div id="onAirNames" class="text-lg font-mono-tech font-extrabold text-slate-300 truncate min-h-[28px]">READY</div>
+        <div id="onAirLabel" class="text-[9px] font-bold tracking-[0.25em] text-slate-400 uppercase">CHANNEL CLEAR</div>
+        <div id="onAirNames" class="text-base font-mono-tech font-extrabold text-slate-300 truncate min-h-[24px] leading-tight">READY</div>
       </div>
 
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-400/35 border border-slate-400/60" data-no-touch="true">
-        <button id="modePttBtn" type="button" class="py-2 rounded-lg text-xs font-extrabold tracking-wider bg-slate-900 text-white shadow transition">
+      <!-- Mode Toggle -->
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-400/35 border border-slate-400/60" data-no-touch="true">
+        <button id="modePttBtn" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition">
           PTT (長押し)
         </button>
-        <button id="modeHfBtn" type="button" class="py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition">
+        <button id="modeHfBtn" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider text-slate-700 transition">
           HANDS-FREE
         </button>
       </div>
 
+      <!-- Connected Units -->
       <div>
-        <div class="flex items-center justify-between px-1 mb-1.5">
-          <span class="text-[10px] font-bold tracking-widest text-slate-600 uppercase">Connected Units</span>
-          <span id="unitCount" class="text-[10px] font-mono-tech font-bold text-slate-700">0 ONLINE</span>
+        <div class="flex items-center justify-between px-1 mb-1">
+          <span class="text-[9px] font-bold tracking-widest text-slate-600 uppercase">Connected Units</span>
+          <span id="unitCount" class="text-[9px] font-mono-tech font-bold text-slate-700">0 ONLINE</span>
         </div>
-        <div id="unitList" class="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto pr-0.5"></div>
+        <div id="unitList" class="grid grid-cols-2 gap-1.5 max-h-[68px] overflow-y-auto pr-0.5"></div>
       </div>
 
-      <div class="pt-0.5 flex flex-col items-center">
-        <div class="lamp-bezel w-36 h-36 rounded-full p-3 flex items-center justify-center">
-          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
-            <span id="lampSubTop" class="text-[9px] font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
-            <span id="lampMain" class="text-lg font-black tracking-widest">STANDBY</span>
-            <span id="lampSubBottom" class="text-[9px] font-semibold opacity-75">短タップ切替 / 長押しPTT</span>
+      <!-- Tally Lamp -->
+      <div class="py-0.5 flex flex-col items-center">
+        <div class="lamp-bezel w-28 h-28 rounded-full p-2.5 flex items-center justify-center">
+          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-0.5 text-slate-200">
+            <span id="lampSubTop" class="text-[8px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
+            <span id="lampMain" class="text-base font-black tracking-widest leading-tight">STANDBY</span>
+            <span id="lampSubBottom" class="text-[8px] font-semibold opacity-75">短タップ/長押し</span>
           </div>
         </div>
       </div>
 
       <!-- Sidetone Control -->
-      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1" data-no-touch="true">
+      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-2.5 py-1.5 space-y-0.5" data-no-touch="true">
         <div class="flex items-center justify-between">
-          <label for="sidetoneSlider" class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
-          <span id="sidetoneValue" class="text-[10px] font-mono-tech font-bold text-slate-900">0%</span>
+          <label for="sidetoneSlider" class="text-[9px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
+          <span id="sidetoneValue" class="text-[9px] font-mono-tech font-bold text-slate-900">0%</span>
         </div>
         <input id="sidetoneSlider" type="range" min="0" max="100" value="0" class="w-full h-1.5 rounded-lg cursor-pointer" />
-        <div class="text-[9px] text-slate-600 text-right">※イヤホン推奨（スピーカー時は0%にしてください）</div>
       </div>
 
-      <!-- Voice Changer with Slide Unlock (Fixed height for lock & unlocked states) -->
-      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1.5" data-no-touch="true">
+      <!-- Voice Changer with Slide Unlock (Fixed height) -->
+      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-2.5 py-1.5 space-y-1" data-no-touch="true">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-[10px] font-bold tracking-widest text-slate-700 uppercase shrink-0">Voice FX</span>
-            <span id="fxStatusText" class="text-[10px] font-mono-tech font-bold text-slate-600 truncate">OFF / BYPASS</span>
+            <span class="text-[9px] font-bold tracking-widest text-slate-700 uppercase shrink-0">Voice FX</span>
+            <span id="fxStatusText" class="text-[9px] font-mono-tech font-bold text-slate-600 truncate">OFF / BYPASS</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button id="quickOffBtn" type="button"
-              class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-extrabold transition">
+              class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-extrabold transition">
               即OFF
             </button>
             <button id="lockFxBtn" type="button"
-              class="hidden px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-800 text-white text-[10px] font-bold transition">
+              class="hidden px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-800 text-white text-[9px] font-bold transition">
               LOCK
             </button>
           </div>
         </div>
 
-        <div class="h-[36px] relative">
+        <div class="h-[32px] relative">
           <!-- Locked state: Slide to unlock -->
-          <div id="fxLockOverlay" class="slide-track h-[36px] flex items-center justify-center">
-            <span class="text-[10px] font-mono-tech font-bold tracking-wider text-slate-300 pl-10 pointer-events-none">
+          <div id="fxLockOverlay" class="slide-track h-[32px] flex items-center justify-center">
+            <span class="text-[9px] font-mono-tech font-bold tracking-wider text-slate-300 pl-10 pointer-events-none">
               SLIDE TO UNLOCK →
             </span>
             <div id="fxSlideThumb" class="slide-thumb">🔒</div>
           </div>
 
           <!-- Unlocked state: 4 presets -->
-          <div id="fxControls" class="hidden h-[36px] grid grid-cols-4 gap-1">
+          <div id="fxControls" class="hidden h-[32px] grid grid-cols-4 gap-1">
             <button type="button" data-fx="off" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
             <button type="button" data-fx="dandy" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ダンディ</button>
             <button type="button" data-fx="helium" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ヘリウム</button>
@@ -281,34 +302,34 @@
         </div>
       </div>
 
-      <!-- Self Voice MP3 Recording + Leave (Fixed height to prevent layout shift) -->
-      <div class="pt-0.5 space-y-1.5" data-no-touch="true">
+      <!-- Self Voice MP3 Recording + Leave (Fixed height) -->
+      <div class="space-y-1" data-no-touch="true">
         <div class="flex items-center justify-between gap-2">
           <button id="recBtn" type="button"
-            class="w-[152px] shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
+            class="w-[144px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
             <span id="recDot" class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
             <span id="recBtnText">REC MP3</span>
           </button>
           <button id="disconnectBtn" type="button"
-            class="px-3.5 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition whitespace-nowrap">
+            class="px-3 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition whitespace-nowrap">
             DISCONNECT / 退室
           </button>
         </div>
 
-        <!-- Fixed-height tray: status or recorded clip controls -->
-        <div class="h-[28px] bg-slate-200/80 border border-slate-400/60 rounded-lg px-2 flex items-center justify-between gap-2">
-          <span id="recStatus" class="text-[10px] font-mono-tech text-slate-600 font-bold truncate">REC READY</span>
+        <!-- Fixed-height tray -->
+        <div class="h-[26px] bg-slate-200/80 border border-slate-400/60 rounded-lg px-2 flex items-center justify-between gap-2">
+          <span id="recStatus" class="text-[9px] font-mono-tech text-slate-600 font-bold truncate">REC READY</span>
           <div id="recClipActions" class="hidden flex items-center gap-1 shrink-0">
             <button id="recPlayBtn" type="button"
-              class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold transition">
+              class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-bold transition">
               ▶ 試聴
             </button>
             <button id="recSaveBtn" type="button"
-              class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold transition">
+              class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white text-[9px] font-bold transition">
               ⬇ 保存
             </button>
             <button id="recClearBtn" type="button"
-              class="px-1.5 py-0.5 rounded bg-slate-300 hover:bg-red-100 text-slate-700 hover:text-red-700 text-[10px] font-bold transition">
+              class="px-1.5 py-0.5 rounded bg-slate-300 hover:bg-red-100 text-slate-700 hover:text-red-700 text-[9px] font-bold transition">
               ✕
             </button>
           </div>
@@ -348,6 +369,7 @@
 
     const LONG_PRESS_MS = 260;
 
+    const appShell = document.getElementById("appShell");
     const touchOverlay = document.getElementById("touchOverlay");
     const setupView = document.getElementById("setupView");
     const intercomView = document.getElementById("intercomView");
@@ -393,6 +415,20 @@
     const sidetoneSlider = document.getElementById("sidetoneSlider");
     const sidetoneValue = document.getElementById("sidetoneValue");
     const audioContainer = document.getElementById("audioContainer");
+
+    // 縦レイアウトを維持しつつ、横向き等で高さが足りない場合のみ自動スケールして1画面に収める
+    function fitAppToViewport() {
+      appShell.style.transform = "scale(1)";
+      const naturalH = appShell.scrollHeight;
+      const availH = window.innerHeight - 16;
+      if (naturalH > availH && availH > 0) {
+        const scale = Math.max(0.55, availH / naturalH);
+        appShell.style.transform = `scale(${scale.toFixed(3)})`;
+      }
+    }
+
+    window.addEventListener("resize", fitAppToViewport);
+    window.addEventListener("orientationchange", () => setTimeout(fitAppToViewport, 80));
 
     let rawStream = null;
     let processedStream = null;
@@ -453,6 +489,7 @@
         fxControls.classList.remove("hidden");
         lockFxBtn.classList.remove("hidden");
       }
+      fitAppToViewport();
     }
 
     fxSlideThumb.addEventListener("pointerdown", (e) => {
@@ -462,7 +499,7 @@
       slideStartX = e.clientX;
       const trackRect = fxLockOverlay.getBoundingClientRect();
       const thumbRect = fxSlideThumb.getBoundingClientRect();
-      slideMaxX = Math.max(10, trackRect.width - thumbRect.width - 6);
+      slideMaxX = Math.max(10, trackRect.width - thumbRect.width - 4);
       fxSlideThumb.classList.add("dragging");
       fxSlideThumb.setPointerCapture(e.pointerId);
     });
@@ -534,6 +571,7 @@
     function showError(msg) {
       setupError.textContent = msg;
       setupError.classList.remove("hidden");
+      fitAppToViewport();
     }
 
     function clearError() {
@@ -686,8 +724,8 @@
       fxStatusText.textContent = labelMap[mode] || "OFF / BYPASS";
 
       quickOffBtn.className = mode === "off"
-        ? "px-2 py-0.5 rounded bg-slate-600 text-white text-[10px] font-extrabold transition"
-        : "px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-extrabold transition";
+        ? "px-2 py-0.5 rounded bg-slate-600 text-white text-[9px] font-extrabold transition"
+        : "px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-extrabold transition";
 
       fxButtons.forEach(btn => {
         const active = btn.dataset.fx === mode;
@@ -927,7 +965,7 @@
       lastRecFilename = "";
       recClipActions.classList.add("hidden");
       recPlayBtn.textContent = "▶ 試聴";
-      recStatus.className = "text-[10px] font-mono-tech text-slate-600 font-bold truncate";
+      recStatus.className = "text-[9px] font-mono-tech text-slate-600 font-bold truncate";
       recStatus.textContent = "REC READY";
     }
 
@@ -966,11 +1004,11 @@
           lastRecUrl = URL.createObjectURL(blob);
           recPreviewAudio.src = lastRecUrl;
 
-          recStatus.className = "text-[10px] font-mono-tech text-emerald-800 font-bold truncate";
+          recStatus.className = "text-[9px] font-mono-tech text-emerald-800 font-bold truncate";
           recStatus.textContent = "MP3完了";
           recClipActions.classList.remove("hidden");
         } else {
-          recStatus.className = "text-[10px] font-mono-tech text-slate-600 font-bold truncate";
+          recStatus.className = "text-[9px] font-mono-tech text-slate-600 font-bold truncate";
           recStatus.textContent = "録音データなし";
           recClipActions.classList.add("hidden");
         }
@@ -980,7 +1018,7 @@
       mp3DataChunks = [];
       resampleCarry = new Float32Array(0);
       isRecording = false;
-      recBtn.className = "w-[152px] shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap";
+      recBtn.className = "w-[144px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap";
       recDot.className = "w-2 h-2 rounded-full bg-red-500 shrink-0";
       recBtnText.textContent = "REC MP3";
     }
@@ -991,12 +1029,12 @@
         return;
       }
       if (!audioCtx || !txGainNode) {
-        recStatus.className = "text-[10px] font-mono-tech text-red-700 font-bold truncate";
+        recStatus.className = "text-[9px] font-mono-tech text-red-700 font-bold truncate";
         recStatus.textContent = "入室後に録音してください";
         return;
       }
       if (typeof window.lamejs === "undefined") {
-        recStatus.className = "text-[10px] font-mono-tech text-red-700 font-bold truncate";
+        recStatus.className = "text-[9px] font-mono-tech text-red-700 font-bold truncate";
         recStatus.textContent = "MP3読込エラー";
         return;
       }
@@ -1032,10 +1070,10 @@
       isRecording = true;
       recStartTime = Date.now();
       recClipActions.classList.add("hidden");
-      recBtn.className = "w-[152px] shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow whitespace-nowrap";
+      recBtn.className = "w-[144px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow whitespace-nowrap";
       recDot.className = "w-2 h-2 rounded-full bg-white animate-pulse-dot shrink-0";
       recBtnText.textContent = "STOP MP3";
-      recStatus.className = "text-[10px] font-mono-tech text-red-700 font-bold truncate";
+      recStatus.className = "text-[9px] font-mono-tech text-red-700 font-bold truncate";
       recStatus.textContent = "REC 00:00 (TX中録音)";
 
       recTimer = setInterval(() => {
@@ -1148,7 +1186,7 @@
       } else {
         lampSubTop.textContent = "TALLY LAMP";
         lampMain.textContent = "STANDBY";
-        lampSubBottom.textContent = "短タップ切替 / 長押しPTT";
+        lampSubBottom.textContent = "短タップ/長押し";
       }
     }
 
@@ -1174,12 +1212,12 @@
     function setMode(mode) {
       talkMode = mode;
       if (mode === "ptt") {
-        modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-slate-900 text-white shadow transition";
-        modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+        modePttBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition";
+        modeHfBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider text-slate-700 transition";
         updateTalkState(false);
       } else {
-        modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-emerald-600 text-white shadow transition";
-        modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+        modeHfBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider bg-emerald-600 text-white shadow transition";
+        modePttBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider text-slate-700 transition";
         updateTalkState(true);
       }
     }
@@ -1225,11 +1263,11 @@
         const nextState = !isTalking;
         talkMode = nextState ? "hf" : "ptt";
         if (talkMode === "ptt") {
-          modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-slate-900 text-white shadow transition";
-          modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+          modePttBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition";
+          modeHfBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider text-slate-700 transition";
         } else {
-          modeHfBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider bg-emerald-600 text-white shadow transition";
-          modePttBtn.className = "py-2 rounded-lg text-xs font-extrabold tracking-wider text-slate-700 transition";
+          modeHfBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider bg-emerald-600 text-white shadow transition";
+          modePttBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider text-slate-700 transition";
         }
         updateTalkState(nextState);
       }
@@ -1288,25 +1326,25 @@
         if (isRx) talkingRx.push(unitName);
 
         const card = document.createElement("div");
-        card.className = `unit-card rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 ${isTx ? "tx" : isRx ? "rx" : ""}`;
+        card.className = `unit-card rounded-lg px-2 py-1.5 flex items-center justify-between gap-1.5 ${isTx ? "tx" : isRx ? "rx" : ""}`;
 
         const left = document.createElement("div");
         left.className = "flex items-center gap-1.5 min-w-0";
 
         const dot = document.createElement("span");
-        dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${
           isTx ? "bg-red-500 animate-pulse-dot" : isRx ? "bg-emerald-500 animate-pulse-dot" : "bg-slate-400"
         }`;
 
         const nameEl = document.createElement("span");
-        nameEl.className = "text-xs font-bold text-slate-900 truncate";
+        nameEl.className = "text-[11px] font-bold text-slate-900 truncate";
         nameEl.textContent = unitName + (isMe ? " (YOU)" : "");
 
         left.appendChild(dot);
         left.appendChild(nameEl);
 
         const badge = document.createElement("span");
-        badge.className = `text-[9px] font-mono-tech font-extrabold px-1.5 py-0.5 rounded shrink-0 ${
+        badge.className = `text-[8px] font-mono-tech font-extrabold px-1 py-0.5 rounded shrink-0 ${
           isTx ? "bg-red-600 text-white" : isRx ? "bg-emerald-600 text-white" : "bg-slate-300 text-slate-600"
         }`;
         badge.textContent = isTx ? "TX" : isRx ? "RX" : "IDLE";
@@ -1319,28 +1357,29 @@
       if (talkingTx.length > 0 && talkingRx.length > 0) {
         onAirBanner.style.borderColor = "#ef4444";
         onAirLabel.textContent = "ON AIR / FULL DUPLEX";
-        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-red-400 uppercase";
+        onAirLabel.className = "text-[9px] font-bold tracking-[0.22em] text-red-400 uppercase";
         onAirNames.textContent = [...talkingTx, ...talkingRx].join(" • ");
-        onAirNames.className = "text-lg font-mono-tech font-extrabold text-red-400 truncate min-h-[28px]";
+        onAirNames.className = "text-base font-mono-tech font-extrabold text-red-400 truncate min-h-[24px] leading-tight";
       } else if (talkingTx.length > 0) {
         onAirBanner.style.borderColor = "#ef4444";
         onAirLabel.textContent = "ON AIR / TRANSMITTING";
-        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-red-400 uppercase";
+        onAirLabel.className = "text-[9px] font-bold tracking-[0.22em] text-red-400 uppercase";
         onAirNames.textContent = talkingTx.join(" • ");
-        onAirNames.className = "text-lg font-mono-tech font-extrabold text-red-300 truncate min-h-[28px]";
+        onAirNames.className = "text-base font-mono-tech font-extrabold text-red-300 truncate min-h-[24px] leading-tight";
       } else if (talkingRx.length > 0) {
         onAirBanner.style.borderColor = "#10b981";
         onAirLabel.textContent = "RECEIVING / TALKING";
-        onAirLabel.className = "text-[10px] font-bold tracking-[0.22em] text-emerald-400 uppercase";
+        onAirLabel.className = "text-[9px] font-bold tracking-[0.22em] text-emerald-400 uppercase";
         onAirNames.textContent = talkingRx.join(" • ");
-        onAirNames.className = "text-lg font-mono-tech font-extrabold text-emerald-300 truncate min-h-[28px]";
+        onAirNames.className = "text-base font-mono-tech font-extrabold text-emerald-300 truncate min-h-[24px] leading-tight";
       } else {
         onAirBanner.style.borderColor = "#4a5564";
         onAirLabel.textContent = "CHANNEL CLEAR";
-        onAirLabel.className = "text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase";
+        onAirLabel.className = "text-[9px] font-bold tracking-[0.25em] text-slate-400 uppercase";
         onAirNames.textContent = "READY";
-        onAirNames.className = "text-lg font-mono-tech font-extrabold text-slate-300 truncate min-h-[28px]";
+        onAirNames.className = "text-base font-mono-tech font-extrabold text-slate-300 truncate min-h-[24px] leading-tight";
       }
+      fitAppToViewport();
     }
 
     function sendSignal(toId, payload) {
@@ -1512,6 +1551,7 @@
         setConnectionStatus("online");
         setMode("ptt");
         syncLampAndOverlay();
+        fitAppToViewport();
       } catch (err) {
         console.error("connectRoom error:", err);
         setConnectionStatus("standby");
@@ -1570,6 +1610,7 @@
       intercomView.classList.add("hidden");
       setupView.classList.remove("hidden");
       setConnectionStatus("standby");
+      fitAppToViewport();
     }
 
     connectBtn.addEventListener("click", connectRoom);
@@ -1596,6 +1637,9 @@
 
     window.addEventListener("pagehide", handlePageExit);
     window.addEventListener("beforeunload", handlePageExit);
+
+    // 初期フィット
+    fitAppToViewport();
   </script>
 </body>
 </html>
