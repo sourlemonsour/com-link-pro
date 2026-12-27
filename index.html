@@ -233,7 +233,7 @@
         </div>
       </div>
 
-      <!-- Sidetone Control (Moved above Voice FX) -->
+      <!-- Sidetone Control -->
       <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1" data-no-touch="true">
         <div class="flex items-center justify-between">
           <label for="sidetoneSlider" class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
@@ -243,7 +243,7 @@
         <div class="text-[9px] text-slate-600 text-right">※イヤホン推奨（スピーカー時は0%にしてください）</div>
       </div>
 
-      <!-- Voice Changer with Slide Unlock (OFF = Complete Bypass + Auto Lock) -->
+      <!-- Voice Changer with Slide Unlock (Fixed height for lock & unlocked states) -->
       <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1.5" data-no-touch="true">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -262,20 +262,22 @@
           </div>
         </div>
 
-        <!-- Locked state: Slide to unlock -->
-        <div id="fxLockOverlay" class="slide-track flex items-center justify-center">
-          <span class="text-[10px] font-mono-tech font-bold tracking-wider text-slate-300 pl-10 pointer-events-none">
-            SLIDE TO UNLOCK →
-          </span>
-          <div id="fxSlideThumb" class="slide-thumb">🔒</div>
-        </div>
+        <div class="h-[36px] relative">
+          <!-- Locked state: Slide to unlock -->
+          <div id="fxLockOverlay" class="slide-track h-[36px] flex items-center justify-center">
+            <span class="text-[10px] font-mono-tech font-bold tracking-wider text-slate-300 pl-10 pointer-events-none">
+              SLIDE TO UNLOCK →
+            </span>
+            <div id="fxSlideThumb" class="slide-thumb">🔒</div>
+          </div>
 
-        <!-- Unlocked state: 4 presets -->
-        <div id="fxControls" class="hidden grid grid-cols-4 gap-1">
-          <button type="button" data-fx="off" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
-          <button type="button" data-fx="dandy" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ダンディ</button>
-          <button type="button" data-fx="helium" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ヘリウム</button>
-          <button type="button" data-fx="minion" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ミニオンズ</button>
+          <!-- Unlocked state: 4 presets -->
+          <div id="fxControls" class="hidden h-[36px] grid grid-cols-4 gap-1">
+            <button type="button" data-fx="off" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
+            <button type="button" data-fx="dandy" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ダンディ</button>
+            <button type="button" data-fx="helium" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ヘリウム</button>
+            <button type="button" data-fx="minion" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ミニオンズ</button>
+          </div>
         </div>
       </div>
 
@@ -661,8 +663,8 @@
       fxButtons.forEach(btn => {
         const active = btn.dataset.fx === mode;
         btn.className = active
-          ? "fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition"
-          : "fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition";
+          ? "fx-btn h-full rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition"
+          : "fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition";
       });
 
       if (!audioCtx || !preFxNode || !txGainNode) return;
