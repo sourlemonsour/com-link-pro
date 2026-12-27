@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>COM-LINK PRO B2 | Studio Intercom</title>
+  <title>COM-LINK PRO | Studio Intercom</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -203,6 +203,20 @@
       border-color: #991b1b;
       color: #ffffff;
     }
+    .meter-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(100, 116, 139, 0.45);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981 0%, #f59e0b 72%, #ef4444 100%);
+      transition: width 0.05s linear;
+    }
     @keyframes pulseDot {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.35; }
@@ -277,17 +291,16 @@
     <!-- HEADER -->
     <div class="flex items-center justify-between px-2 pt-0.5 pb-1.5 header-divider shrink-0 gap-2">
       <div class="min-w-0">
-        <div class="text-[9px] font-bold tracking-[0.2em] text-sub uppercase leading-none truncate">IDB Split Guard</div>
-        <h1 class="text-lg font-extrabold tracking-tight leading-tight">COM-LINK <span class="text-sub font-semibold">PRO B2</span></h1>
+        <div class="text-[9px] font-bold tracking-[0.2em] text-sub uppercase leading-none truncate">Studio Intercom</div>
+        <h1 class="text-lg font-extrabold tracking-tight leading-tight">COM-LINK <span class="text-sub font-semibold">PRO</span></h1>
       </div>
-      <div class="flex items-center gap-1 shrink-0">
-        <div class="flex rounded-lg p-0.5 surface-panel text-[9px] font-mono-tech font-bold" data-no-touch="true">
-          <button type="button" data-theme-mode="auto" class="theme-btn px-1.5 py-0.5 rounded">AUTO</button>
-          <button type="button" data-theme-mode="light" class="theme-btn px-1.5 py-0.5 rounded">LIGHT</button>
-          <button type="button" data-theme-mode="dark" class="theme-btn px-1.5 py-0.5 rounded">DARK</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex rounded-xl p-0.5 surface-panel text-[11px] font-mono-tech font-extrabold" data-no-touch="true">
+          <button type="button" data-theme-mode="light" class="theme-btn px-2.5 py-1 rounded-lg transition active:scale-95">LIGHT</button>
+          <button type="button" data-theme-mode="dark" class="theme-btn px-2.5 py-1 rounded-lg transition active:scale-95">DARK</button>
         </div>
         <span id="wakeBadge" class="hidden text-[9px] font-mono-tech font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40">AWAKE</span>
-        <div id="connBadge" class="flex items-center gap-1 px-2 py-0.5 rounded-full surface-panel">
+        <div id="connBadge" class="flex items-center gap-1 px-2 py-1 rounded-full surface-panel">
           <span id="connDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
           <span id="connText" class="text-[10px] font-mono-tech font-bold tracking-wider text-sub">STANDBY</span>
         </div>
@@ -424,15 +437,20 @@
             </button>
           </div>
 
-          <div class="h-[26px] rec-tray rounded-lg px-2 flex items-center justify-between gap-2">
-            <span id="recStatus" class="text-[9px] font-mono-tech text-sub font-bold truncate">IDB SPLIT READY</span>
-            <div id="recClipActions" class="hidden flex items-center gap-1 shrink-0">
-              <button id="recPrevPartBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-600 text-white text-[9px] font-bold">◀</button>
-              <span id="recPartLabel" class="text-[9px] font-mono-tech font-bold px-0.5">1/1</span>
-              <button id="recNextPartBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-600 text-white text-[9px] font-bold">▶</button>
-              <button id="recPlayBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-bold transition">▶ 試聴</button>
-              <button id="recSaveBtn" type="button" class="px-2 py-0.5 rounded bg-sky-700 hover:bg-sky-800 text-white text-[9px] font-bold transition">⬇ 保存</button>
-              <button id="recClearBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-600 text-white text-[9px] font-bold transition">✕</button>
+          <div class="rec-tray rounded-lg px-2 py-1 space-y-1">
+            <div class="flex items-center justify-between gap-2 min-h-[18px]">
+              <span id="recStatus" class="text-[9px] font-mono-tech text-sub font-bold truncate">REC READY</span>
+              <div id="recClipActions" class="hidden flex items-center gap-1 shrink-0">
+                <button id="recPrevPartBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-600 text-white text-[9px] font-bold">◀</button>
+                <span id="recPartLabel" class="text-[9px] font-mono-tech font-bold px-0.5">1/1</span>
+                <button id="recNextPartBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-600 text-white text-[9px] font-bold">▶</button>
+                <button id="recPlayBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-bold transition">▶ 試聴</button>
+                <button id="recSaveBtn" type="button" class="px-2 py-0.5 rounded bg-sky-700 hover:bg-sky-800 text-white text-[9px] font-bold transition">⬇ 保存</button>
+                <button id="recClearBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-600 text-white text-[9px] font-bold transition">✕</button>
+              </div>
+            </div>
+            <div class="meter-track">
+              <div id="recLevelBar" class="meter-fill"></div>
             </div>
           </div>
         </div>
@@ -470,31 +488,28 @@
     };
 
     const LONG_PRESS_MS = 260;
-    const IDB_NAME = "COMLINK_REC_DB_V2";
+    const IDB_NAME = "COMLINK_REC_DB_V3";
     const IDB_FLUSH_BYTES = 32 * 1024;
-    const IDB_FLUSH_MS = 2000;
-    const SPLIT_DURATION_MS = 30 * 60 * 1000; // 30分ごとにパート分割
-    const SPLIT_BYTES = 25 * 1024 * 1024;       // 約25MBごとにパート分割
+    const IDB_FLUSH_MS = 1500;
+    const SPLIT_DURATION_MS = 30 * 60 * 1000;
+    const SPLIT_BYTES = 25 * 1024 * 1024;
 
-    // --- Theme ---
+    // --- Theme (LIGHT / DARK only) ---
     const themeButtons = Array.from(document.querySelectorAll(".theme-btn"));
-    const mediaDark = window.matchMedia("(prefers-color-scheme: dark)");
-    let themeMode = localStorage.getItem("comlink_theme") || "auto";
+    let themeMode = localStorage.getItem("comlink_theme") === "light" ? "light" : "dark";
 
     function applyTheme(mode) {
-      themeMode = mode;
-      localStorage.setItem("comlink_theme", mode);
-      const effectiveDark = mode === "dark" || (mode === "auto" && mediaDark.matches);
-      document.documentElement.dataset.theme = effectiveDark ? "dark" : "light";
+      themeMode = mode === "light" ? "light" : "dark";
+      localStorage.setItem("comlink_theme", themeMode);
+      document.documentElement.dataset.theme = themeMode;
       themeButtons.forEach(btn => {
-        const active = btn.dataset.themeMode === mode;
+        const active = btn.dataset.themeMode === themeMode;
         btn.className = active
-          ? "theme-btn px-1.5 py-0.5 rounded bg-sky-600 text-white"
-          : "theme-btn px-1.5 py-0.5 rounded text-sub";
+          ? "theme-btn px-2.5 py-1 rounded-lg bg-sky-600 text-white transition active:scale-95"
+          : "theme-btn px-2.5 py-1 rounded-lg text-sub transition active:scale-95";
       });
     }
     themeButtons.forEach(btn => btn.addEventListener("click", () => applyTheme(btn.dataset.themeMode)));
-    mediaDark.addEventListener("change", () => { if (themeMode === "auto") applyTheme("auto"); });
     applyTheme(themeMode);
 
     // --- DOM ---
@@ -518,6 +533,7 @@
     const recDot = document.getElementById("recDot");
     const recBtnText = document.getElementById("recBtnText");
     const recStatus = document.getElementById("recStatus");
+    const recLevelBar = document.getElementById("recLevelBar");
     const recClipActions = document.getElementById("recClipActions");
     const recPrevPartBtn = document.getElementById("recPrevPartBtn");
     const recPartLabel = document.getElementById("recPartLabel");
@@ -554,6 +570,9 @@
 
     let rawStream = null, processedStream = null, audioCtx = null;
     let preFxNode = null, txGainNode = null, sidetoneGainNode = null;
+    let recAnalyser = null, previewCtx = null, previewAnalyser = null, previewSourceNode = null;
+    let meterRafId = null;
+
     let currentFxMode = "off", activeFxNodes = [], wakeLock = null, sidetoneLevel = 0;
 
     // IndexedDB + Split MP3 Recording state
@@ -566,6 +585,7 @@
     let pendingFlushChunks = [];
     let pendingFlushBytes = 0;
     let idbFlushTimer = null;
+    let ramBackupChunks = []; // [{ partIndex, seq, data }]
 
     let recProcessorNode = null, recSilentGain = null, mp3Encoder = null;
     let resampleCarry = new Float32Array(0);
@@ -573,7 +593,7 @@
     let recStartTime = 0, recTimer = null;
 
     let clipSessionId = null;
-    let clipParts = []; // [{ partIndex, blob, url, filename, size }]
+    let clipParts = [];
     let selectedPartIdx = 0;
 
     let roomId = "", myId = "", myName = "";
@@ -583,6 +603,53 @@
     let activePointerId = null, pressStartTime = 0, holdTimer = null;
     let isLongPressHold = false, stateBeforeHold = false;
     let isFxUnlocked = false, slidePointerId = null, slideStartX = 0, slideMaxX = 0;
+
+    // --- Audio Level Meter (REC & Preview) ---
+    function startLevelMeter() {
+      if (meterRafId) return;
+      const tick = () => {
+        let level = 0;
+        if (isRecording && recAnalyser) {
+          const buf = new Uint8Array(recAnalyser.frequencyBinCount);
+          recAnalyser.getByteTimeDomainData(buf);
+          let peak = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = Math.abs(buf[i] - 128) / 128;
+            if (v > peak) peak = v;
+          }
+          level = Math.min(100, Math.round(peak * 165));
+        } else if (!recPreviewAudio.paused && previewAnalyser) {
+          const buf = new Uint8Array(previewAnalyser.frequencyBinCount);
+          previewAnalyser.getByteTimeDomainData(buf);
+          let peak = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = Math.abs(buf[i] - 128) / 128;
+            if (v > peak) peak = v;
+          }
+          level = Math.min(100, Math.round(peak * 165));
+        }
+        recLevelBar.style.width = `${level}%`;
+        meterRafId = requestAnimationFrame(tick);
+      };
+      meterRafId = requestAnimationFrame(tick);
+    }
+
+    function ensurePreviewAnalyser() {
+      try {
+        if (!previewCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          previewCtx = new AC();
+        }
+        if (previewCtx.state === "suspended") previewCtx.resume().catch(() => {});
+        if (!previewSourceNode) {
+          previewSourceNode = previewCtx.createMediaElementSource(recPreviewAudio);
+          previewAnalyser = previewCtx.createAnalyser();
+          previewAnalyser.fftSize = 256;
+          previewSourceNode.connect(previewAnalyser);
+          previewAnalyser.connect(previewCtx.destination);
+        }
+      } catch {}
+    }
 
     // --- IndexedDB ---
     function openRecDb() {
@@ -634,6 +701,31 @@
       }
     }
 
+    function buildPartsFromRows(rows, unitName, rId) {
+      const grouped = new Map();
+      rows.forEach(r => {
+        const p = Number(r.partIndex || 0);
+        if (!grouped.has(p)) grouped.set(p, []);
+        grouped.get(p).push(r);
+      });
+      const safeName = (unitName || "unit").replace(/[^\w\-]/g, "_");
+      const parts = [];
+      Array.from(grouped.keys()).sort((a, b) => a - b).forEach((pIdx, i) => {
+        const arr = grouped.get(pIdx).sort((a, b) => a.seq - b.seq);
+        const blob = new Blob(arr.map(x => x.data), { type: "audio/mpeg" });
+        if (blob.size > 0) {
+          parts.push({
+            partIndex: pIdx,
+            blob,
+            url: URL.createObjectURL(blob),
+            filename: `comlink_${rId || "0000"}_${safeName}_part${i + 1}.mp3`,
+            size: blob.size
+          });
+        }
+      });
+      return parts;
+    }
+
     async function idbReadSessionParts(sessionId, unitName, rId) {
       const d = await openRecDb();
       if (!d) return [];
@@ -645,28 +737,7 @@
           req.onsuccess = () => resolve(req.result || []);
           req.onerror = () => reject(req.error);
         });
-        const grouped = new Map();
-        rows.forEach(r => {
-          const p = r.partIndex || 0;
-          if (!grouped.has(p)) grouped.set(p, []);
-          grouped.get(p).push(r);
-        });
-        const safeName = (unitName || "unit").replace(/[^\w\-]/g, "_");
-        const parts = [];
-        Array.from(grouped.keys()).sort((a, b) => a - b).forEach((pIdx, i) => {
-          const arr = grouped.get(pIdx).sort((a, b) => a.seq - b.seq);
-          const blob = new Blob(arr.map(x => x.data), { type: "audio/mpeg" });
-          if (blob.size > 0) {
-            parts.push({
-              partIndex: pIdx,
-              blob,
-              url: URL.createObjectURL(blob),
-              filename: `comlink_${rId || "0000"}_${safeName}_part${i + 1}.mp3`,
-              size: blob.size
-            });
-          }
-        });
-        return parts;
+        return buildPartsFromRows(rows, unitName, rId);
       } catch { return []; }
     }
 
@@ -762,12 +833,14 @@
     async function clearRecordedClip() {
       try { recPreviewAudio.pause(); } catch {}
       recPreviewAudio.removeAttribute("src");
+      recLevelBar.style.width = "0%";
       const targetSession = clipSessionId || activeSessionId;
       clipSessionId = null;
+      ramBackupChunks = [];
       revokeClipParts();
       syncClipUI();
       recStatus.className = "text-[9px] font-mono-tech text-sub font-bold truncate";
-      recStatus.textContent = "IDB SPLIT READY";
+      recStatus.textContent = "REC READY";
       if (targetSession) await idbDeleteSession(targetSession);
     }
 
@@ -781,6 +854,7 @@
         try { recSilentGain.disconnect(); } catch {}
         recSilentGain = null;
       }
+      recAnalyser = null;
     }
 
     async function stopRecording() {
@@ -788,7 +862,6 @@
       if (!isRecording && !recProcessorNode) return;
       isStopping = true;
 
-      // 1. 即時停止（タイマー・フラグ・グラフを同期的に切る）
       isRecording = false;
       if (recTimer) { clearInterval(recTimer); recTimer = null; }
       if (idbFlushTimer) { clearTimeout(idbFlushTimer); idbFlushTimer = null; }
@@ -810,7 +883,9 @@
           const endBuf = mp3Encoder.flush();
           if (endBuf && endBuf.length > 0) {
             const bytes = new Uint8Array(endBuf);
-            pendingFlushChunks.push({ partIndex: currentPartIndex, seq: chunkSeq++, data: bytes });
+            const item = { partIndex: currentPartIndex, seq: chunkSeq++, data: bytes };
+            pendingFlushChunks.push(item);
+            ramBackupChunks.push(item);
             pendingFlushBytes += bytes.byteLength;
           }
         }
@@ -824,7 +899,10 @@
             startedAt: startedAtSnap,
             completed: true
           });
-          const parts = await idbReadSessionParts(sessionToFinalize, nameSnap, roomSnap);
+          let parts = await idbReadSessionParts(sessionToFinalize, nameSnap, roomSnap);
+          if (!parts.length && ramBackupChunks.length > 0) {
+            parts = buildPartsFromRows(ramBackupChunks, nameSnap, roomSnap);
+          }
           if (parts.length) {
             revokeClipParts();
             clipSessionId = sessionToFinalize;
@@ -850,6 +928,7 @@
         chunkSeq = 0;
         pendingFlushChunks = [];
         pendingFlushBytes = 0;
+        ramBackupChunks = [];
         mp3Encoder = null;
         resampleCarry = new Float32Array(0);
         isStopping = false;
@@ -930,6 +1009,7 @@
       chunkSeq = 0;
       pendingFlushChunks = [];
       pendingFlushBytes = 0;
+      ramBackupChunks = [];
       resampleCarry = new Float32Array(0);
 
       await idbPutSession({
@@ -939,6 +1019,9 @@
         startedAt: partStartedAt,
         completed: false
       });
+
+      recAnalyser = audioCtx.createAnalyser();
+      recAnalyser.fftSize = 256;
 
       recProcessorNode = audioCtx.createScriptProcessor(4096, 1, 1);
       recSilentGain = audioCtx.createGain();
@@ -959,16 +1042,20 @@
             chunkSeq = 0;
           }
           const bytes = new Uint8Array(mp3buf);
-          pendingFlushChunks.push({ partIndex: currentPartIndex, seq: chunkSeq++, data: bytes });
+          const item = { partIndex: currentPartIndex, seq: chunkSeq++, data: bytes };
+          pendingFlushChunks.push(item);
+          ramBackupChunks.push(item);
           pendingFlushBytes += bytes.byteLength;
           currentPartBytes += bytes.byteLength;
           scheduleFlush();
         }
       };
 
+      txGainNode.connect(recAnalyser);
       txGainNode.connect(recProcessorNode);
       recProcessorNode.connect(recSilentGain);
       recSilentGain.connect(audioCtx.destination);
+      startLevelMeter();
 
       isRecording = true;
       recStartTime = Date.now();
@@ -989,6 +1076,8 @@
       const cur = clipParts[selectedPartIdx];
       if (!cur) return;
       if (recPreviewAudio.src !== cur.url) recPreviewAudio.src = cur.url;
+      ensurePreviewAnalyser();
+      startLevelMeter();
       if (!recPreviewAudio.paused) {
         recPreviewAudio.pause();
         recPlayBtn.textContent = "▶ 試聴";
@@ -997,6 +1086,8 @@
         recPreviewAudio.play().then(() => {
           recPlayBtn.textContent = "■ 停止";
           setupRecoveryPlayBtn.textContent = "■ 停止";
+          recStatus.className = "text-[9px] font-mono-tech text-emerald-400 font-bold truncate";
+          recStatus.textContent = `PLAY P${selectedPartIdx + 1}/${clipParts.length}`;
         }).catch(() => {
           recStatus.textContent = "再生エラー";
         });
@@ -1051,6 +1142,13 @@
     recPreviewAudio.addEventListener("ended", () => {
       recPlayBtn.textContent = "▶ 試聴";
       setupRecoveryPlayBtn.textContent = "▶ 試聴";
+      recLevelBar.style.width = "0%";
+      recStatus.textContent = `MP3完了 (${clipParts.length}パート)`;
+    });
+    recPreviewAudio.addEventListener("pause", () => {
+      recPlayBtn.textContent = "▶ 試聴";
+      setupRecoveryPlayBtn.textContent = "▶ 試聴";
+      recLevelBar.style.width = "0%";
     });
 
     // --- FX & Audio Pipeline ---
