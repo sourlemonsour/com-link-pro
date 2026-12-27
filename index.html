@@ -192,26 +192,26 @@
       border-color: #991b1b;
       color: #ffffff;
     }
-    /* 極小ミニEQメーター（4本バー） */
+    /* 極小ミニEQメーター（4本バー・控えめな振れ幅） */
     .mini-eq {
       display: inline-flex;
       align-items: flex-end;
       gap: 2px;
-      height: 12px;
+      height: 10px;
       width: 14px;
       flex-shrink: 0;
-      opacity: 0.45;
+      opacity: 0.4;
       transition: opacity 0.15s ease;
     }
     .mini-eq.is-active {
-      opacity: 1;
+      opacity: 0.9;
     }
     .mini-eq-bar {
       width: 2px;
       height: 2px;
       border-radius: 1px;
       background: #10b981;
-      transition: height 0.06s linear, background-color 0.1s ease;
+      transition: height 0.08s linear, background-color 0.1s ease;
     }
     .mini-eq.is-rec .mini-eq-bar {
       background: #ef4444;
@@ -608,7 +608,7 @@
     let isLongPressHold = false, stateBeforeHold = false;
     let isFxUnlocked = false, slidePointerId = null, slideStartX = 0, slideMaxX = 0;
 
-    // --- Mini EQ Meter (REC & Preview) ---
+    // --- Mini EQ Meter (REC & Preview, 控えめな感度) ---
     function resetEqBars() {
       recEq.classList.remove("is-active", "is-rec");
       recEqBars.forEach(b => { b.style.height = "2px"; });
@@ -630,7 +630,9 @@
         const count = Math.max(1, end - start);
         for (let i = start; i < end && i < bins.length; i++) sum += bins[i];
         const avg = sum / count / 255;
-        const h = Math.max(2, Math.min(12, Math.round(2 + avg * 14)));
+        // 感度を落とし、最大でも8px程度に抑える
+        const shaped = Math.pow(avg, 1.35) * 0.65;
+        const h = Math.max(2, Math.min(8, Math.round(2 + shaped * 9)));
         recEqBars[idx].style.height = `${h}px`;
       });
     }
@@ -1255,8 +1257,9 @@
         const pA = i / tableLen, pB = (pA + overlap) % 1;
         curveDelayA[i] = (modFreq >= 0 ? pA : 1 - pA) * bufferTime;
         curveDelayB[i] = (modFreq >= 0 ? pB : 1 - pB) * bufferTime;
-        curveGainA[i] = Math.sin(Math.PI * pA);
-        curveGainB[i] = Math.sin(Math.PI * pB);
+        // クロスフェードを少し丸めて粒の継ぎ目（宇宙人感）を低減
+        curveGainA[i] = Math.pow(Math.sin(Math.PI * pA), 1.15);
+        curveGainB[i] = Math.pow(Math.sin(Math.PI * pB), 1.15);
       }
       const controlBuf = ctx.createBuffer(4, tableLen, sampleRate);
       controlBuf.copyToChannel(curveDelayA, 0); controlBuf.copyToChannel(curveDelayB, 1);
@@ -1291,29 +1294,37 @@
       clearFxRouting();
       if (mode === "off") { preFxNode.connect(txGainNode); return; }
       if (mode === "dandy") {
-        const bus = audioCtx.createGain(); bus.gain.value = 1.18;
-        const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, -5, 0.085);
-        const low = audioCtx.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 240; low.gain.value = 8;
-        const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400;
-        bus.connect(low); low.connect(lp); lp.connect(txGainNode);
-        activeFxNodes = [...nodes, bus, low, lp];
+        // 低音は維持しつつ、コンプ＋リミッタで音割れを抑制
+        const bus = audioCtx.createGain(); bus.gain.value = 0.92;
+        const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, -5, 0.092);
+        const low = audioCtx.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 220; low.gain.value = 5.5;
+        const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2350;
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.14;
+        const trim = audioCtx.createGain(); trim.gain.value = 0.88;
+        bus.connect(low); low.connect(lp); lp.connect(comp); comp.connect(trim); trim.connect(txGainNode);
+        activeFxNodes = [...nodes, bus, low, lp, comp, trim];
       } else if (mode === "helium") {
-        const bus = audioCtx.createGain(); bus.gain.value = 1.15;
-        const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, 10, 0.075);
-        const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 380;
-        const pk = audioCtx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 2200; pk.Q.value = 1.0; pk.gain.value = 8;
-        const hs = audioCtx.createBiquadFilter(); hs.type = "highshelf"; hs.frequency.value = 2800; hs.gain.value = 7;
-        bus.connect(hp); hp.connect(pk); pk.connect(hs); hs.connect(txGainNode);
-        activeFxNodes = [...nodes, bus, hp, pk, hs];
+        // 音量跳ね上がり＆宇宙人っぽい揺れを抑えたヘリウム設定
+        const bus = audioCtx.createGain(); bus.gain.value = 0.84;
+        const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, 10, 0.105);
+        const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 320;
+        const pk = audioCtx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 1950; pk.Q.value = 0.85; pk.gain.value = 3.5;
+        const hs = audioCtx.createBiquadFilter(); hs.type = "highshelf"; hs.frequency.value = 2900; hs.gain.value = 2.5;
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -22; comp.knee.value = 16; comp.ratio.value = 5;
+        const trim = audioCtx.createGain(); trim.gain.value = 0.78;
+        bus.connect(hp); hp.connect(pk); pk.connect(hs); hs.connect(comp); comp.connect(trim); trim.connect(txGainNode);
+        activeFxNodes = [...nodes, bus, hp, pk, hs, comp, trim];
       } else if (mode === "minion") {
-        const bus = audioCtx.createGain(); bus.gain.value = 1.15;
+        const bus = audioCtx.createGain(); bus.gain.value = 1.05;
         const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, 9, 0.065);
         const dly = audioCtx.createDelay(0.1); dly.delayTime.value = 0.018;
         const lfo = audioCtx.createOscillator(); lfo.frequency.value = 13.5;
         const depth = audioCtx.createGain(); depth.gain.value = 0.008;
         lfo.connect(depth); depth.connect(dly.delayTime);
         const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 420;
-        const out = audioCtx.createGain(); out.gain.value = 1.45;
+        const out = audioCtx.createGain(); out.gain.value = 1.35;
         bus.connect(dly); dly.connect(hp); hp.connect(out); out.connect(txGainNode);
         lfo.start();
         activeFxNodes = [...nodes, bus, dly, lfo, depth, hp, out];
@@ -1493,7 +1504,6 @@
         const isTx = isMe && Boolean(info.talking), isRx = !isMe && Boolean(info.talking);
         if (isTx) talkingTx.push(unitName);
         if (isRx) talkingRx.push(unitName);
-        // 枠・背景は常に通常色。「・」と「TX/RX」だけ色付け
         const card = document.createElement("div");
         card.className = "unit-card rounded-lg px-2 py-1.5 flex items-center justify-between gap-1.5";
         card.innerHTML = `<div class="flex items-center gap-1.5 min-w-0"><span class="w-2 h-2 rounded-full shrink-0 ${isTx ? "bg-red-500 animate-pulse-dot" : isRx ? "bg-emerald-500 animate-pulse-dot" : "bg-slate-400"}"></span><span class="text-[11px] font-bold truncate">${unitName}${isMe ? " (YOU)" : ""}</span></div><span class="text-[8px] font-mono-tech font-extrabold px-1 py-0.5 rounded shrink-0 ${isTx ? "bg-red-600 text-white" : isRx ? "bg-emerald-600 text-white" : "bg-slate-500/35 text-sub"}">${isTx ? "TX" : isRx ? "RX" : "IDLE"}</span>`;
