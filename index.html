@@ -281,23 +281,44 @@
         </div>
       </div>
 
-      <!-- Self Voice MP3 Recording + Leave -->
-      <div class="pt-0.5 flex items-center justify-between gap-2" data-no-touch="true">
-        <button id="recBtn" type="button"
-          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm">
-          <span id="recDot" class="w-2 h-2 rounded-full bg-red-500"></span>
-          <span id="recBtnText">REC MP3 (自分の声)</span>
-        </button>
-        <button id="disconnectBtn" type="button"
-          class="px-3.5 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition">
-          DISCONNECT / 退室
-        </button>
+      <!-- Self Voice MP3 Recording + Leave (Fixed height to prevent layout shift) -->
+      <div class="pt-0.5 space-y-1.5" data-no-touch="true">
+        <div class="flex items-center justify-between gap-2">
+          <button id="recBtn" type="button"
+            class="w-[152px] shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
+            <span id="recDot" class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+            <span id="recBtnText">REC MP3</span>
+          </button>
+          <button id="disconnectBtn" type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition whitespace-nowrap">
+            DISCONNECT / 退室
+          </button>
+        </div>
+
+        <!-- Fixed-height tray: status or recorded clip controls -->
+        <div class="h-[28px] bg-slate-200/80 border border-slate-400/60 rounded-lg px-2 flex items-center justify-between gap-2">
+          <span id="recStatus" class="text-[10px] font-mono-tech text-slate-600 font-bold truncate">REC READY</span>
+          <div id="recClipActions" class="hidden flex items-center gap-1 shrink-0">
+            <button id="recPlayBtn" type="button"
+              class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold transition">
+              ▶ 試聴
+            </button>
+            <button id="recSaveBtn" type="button"
+              class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold transition">
+              ⬇ 保存
+            </button>
+            <button id="recClearBtn" type="button"
+              class="px-1.5 py-0.5 rounded bg-slate-300 hover:bg-red-100 text-slate-700 hover:text-red-700 text-[10px] font-bold transition">
+              ✕
+            </button>
+          </div>
+        </div>
       </div>
-      <div id="recStatus" class="hidden text-[10px] font-mono-tech text-center text-red-700 font-bold" data-no-touch="true"></div>
     </div>
   </div>
 
   <div id="audioContainer" class="hidden"></div>
+  <audio id="recPreviewAudio" class="hidden"></audio>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -347,6 +368,11 @@
     const recDot = document.getElementById("recDot");
     const recBtnText = document.getElementById("recBtnText");
     const recStatus = document.getElementById("recStatus");
+    const recClipActions = document.getElementById("recClipActions");
+    const recPlayBtn = document.getElementById("recPlayBtn");
+    const recSaveBtn = document.getElementById("recSaveBtn");
+    const recClearBtn = document.getElementById("recClearBtn");
+    const recPreviewAudio = document.getElementById("recPreviewAudio");
     const setupError = document.getElementById("setupError");
     const connDot = document.getElementById("connDot");
     const connText = document.getElementById("connText");
@@ -379,7 +405,7 @@
     let wakeLock = null;
     let sidetoneLevel = 0;
 
-    // MP3 Recording state (self voice only via Web Audio PCM -> 44.1kHz resample -> lamejs)
+    // MP3 Recording state
     let recProcessorNode = null;
     let recSilentGain = null;
     let mp3Encoder = null;
@@ -388,6 +414,9 @@
     let isRecording = false;
     let recStartTime = 0;
     let recTimer = null;
+    let lastRecBlob = null;
+    let lastRecUrl = null;
+    let lastRecFilename = "";
 
     let roomId = "";
     let myId = "";
@@ -887,6 +916,21 @@
       return int16;
     }
 
+    function clearRecordedClip() {
+      try { recPreviewAudio.pause(); } catch {}
+      recPreviewAudio.removeAttribute("src");
+      if (lastRecUrl) {
+        URL.revokeObjectURL(lastRecUrl);
+        lastRecUrl = null;
+      }
+      lastRecBlob = null;
+      lastRecFilename = "";
+      recClipActions.classList.add("hidden");
+      recPlayBtn.textContent = "▶ 試聴";
+      recStatus.className = "text-[10px] font-mono-tech text-slate-600 font-bold truncate";
+      recStatus.textContent = "REC READY";
+    }
+
     function stopRecording() {
       if (recTimer) {
         clearInterval(recTimer);
@@ -914,21 +958,21 @@
         }
 
         if (mp3DataChunks.length > 0) {
+          if (lastRecUrl) URL.revokeObjectURL(lastRecUrl);
           const blob = new Blob(mp3DataChunks, { type: "audio/mpeg" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
           const safeName = (myName || "unit").replace(/[^\w\-]/g, "_");
-          a.href = url;
-          a.download = `comlink_${roomId || "0000"}_${safeName}_${Date.now()}.mp3`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-          recStatus.textContent = "MP3ファイルを保存しました (.mp3)";
-          recStatus.classList.remove("hidden");
+          lastRecBlob = blob;
+          lastRecFilename = `comlink_${roomId || "0000"}_${safeName}_${Date.now()}.mp3`;
+          lastRecUrl = URL.createObjectURL(blob);
+          recPreviewAudio.src = lastRecUrl;
+
+          recStatus.className = "text-[10px] font-mono-tech text-emerald-800 font-bold truncate";
+          recStatus.textContent = "MP3完了";
+          recClipActions.classList.remove("hidden");
         } else {
-          recStatus.textContent = "録音データがありませんでした";
-          recStatus.classList.remove("hidden");
+          recStatus.className = "text-[10px] font-mono-tech text-slate-600 font-bold truncate";
+          recStatus.textContent = "録音データなし";
+          recClipActions.classList.add("hidden");
         }
       }
 
@@ -936,9 +980,9 @@
       mp3DataChunks = [];
       resampleCarry = new Float32Array(0);
       isRecording = false;
-      recBtn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm";
-      recDot.className = "w-2 h-2 rounded-full bg-red-500";
-      recBtnText.textContent = "REC MP3 (自分の声)";
+      recBtn.className = "w-[152px] shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap";
+      recDot.className = "w-2 h-2 rounded-full bg-red-500 shrink-0";
+      recBtnText.textContent = "REC MP3";
     }
 
     function toggleRecording() {
@@ -947,13 +991,13 @@
         return;
       }
       if (!audioCtx || !txGainNode) {
-        recStatus.textContent = "入室後に録音を開始してください";
-        recStatus.classList.remove("hidden");
+        recStatus.className = "text-[10px] font-mono-tech text-red-700 font-bold truncate";
+        recStatus.textContent = "入室後に録音してください";
         return;
       }
       if (typeof window.lamejs === "undefined") {
-        recStatus.textContent = "MP3エンコーダの読み込みに失敗しました";
-        recStatus.classList.remove("hidden");
+        recStatus.className = "text-[10px] font-mono-tech text-red-700 font-bold truncate";
+        recStatus.textContent = "MP3読込エラー";
         return;
       }
 
@@ -987,16 +1031,57 @@
 
       isRecording = true;
       recStartTime = Date.now();
-      recBtn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow";
-      recDot.className = "w-2 h-2 rounded-full bg-white animate-pulse-dot";
-      recBtnText.textContent = "STOP / MP3保存";
-      recStatus.textContent = "REC MP3 00:00（TX点灯中の声を録音中）";
-      recStatus.classList.remove("hidden");
+      recClipActions.classList.add("hidden");
+      recBtn.className = "w-[152px] shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow whitespace-nowrap";
+      recDot.className = "w-2 h-2 rounded-full bg-white animate-pulse-dot shrink-0";
+      recBtnText.textContent = "STOP MP3";
+      recStatus.className = "text-[10px] font-mono-tech text-red-700 font-bold truncate";
+      recStatus.textContent = "REC 00:00 (TX中録音)";
 
       recTimer = setInterval(() => {
-        recStatus.textContent = `REC MP3 ${formatElapsed(Date.now() - recStartTime)}（TX点灯中の声を録音中）`;
+        recStatus.textContent = `REC ${formatElapsed(Date.now() - recStartTime)} (TX中録音)`;
       }, 500);
     }
+
+    recPlayBtn.addEventListener("click", () => {
+      if (!lastRecUrl) return;
+      if (!recPreviewAudio.paused) {
+        recPreviewAudio.pause();
+        recPlayBtn.textContent = "▶ 試聴";
+      } else {
+        recPreviewAudio.play().then(() => {
+          recPlayBtn.textContent = "■ 停止";
+        }).catch(() => {});
+      }
+    });
+
+    recPreviewAudio.addEventListener("ended", () => {
+      recPlayBtn.textContent = "▶ 試聴";
+    });
+
+    recSaveBtn.addEventListener("click", async () => {
+      if (!lastRecBlob || !lastRecFilename) return;
+      try {
+        const file = new File([lastRecBlob], lastRecFilename, { type: "audio/mpeg" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: lastRecFilename });
+          recStatus.textContent = "共有/保存完了";
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+
+      const a = document.createElement("a");
+      a.href = lastRecUrl;
+      a.download = lastRecFilename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      recStatus.textContent = "保存を実行しました";
+    });
+
+    recClearBtn.addEventListener("click", clearRecordedClip);
 
     function applySidetoneGain() {
       if (!sidetoneGainNode || !audioCtx) return;
@@ -1313,7 +1398,7 @@
 
     async function connectRoom() {
       clearError();
-      recStatus.classList.add("hidden");
+      clearRecordedClip();
       const r = roomInput.value.trim();
       const n = nameInput.value.trim();
       if (!/^\d{4}$/.test(r)) return showError("4桁のルームIDを入力してください。");
@@ -1442,6 +1527,7 @@
       isTalking = false;
 
       if (isRecording) stopRecording();
+      clearRecordedClip();
       clearGestureTimers();
       activePointerId = null;
       isLongPressHold = false;
