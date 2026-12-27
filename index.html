@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>COM-LINK PRO | Studio Silver Intercom</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <style>
@@ -208,9 +209,9 @@
         <div class="grid grid-cols-5 gap-1">
           <button type="button" data-fx="off" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
           <button type="button" data-fx="deep" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">渋い低音</button>
-          <button type="button" data-fx="high" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">高め</button>
+          <button type="button" data-fx="high" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ハイトーン</button>
           <button type="button" data-fx="radio" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">無線機</button>
-          <button type="button" data-fx="robot" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ロボット</button>
+          <button type="button" data-fx="robot" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">宇宙人</button>
         </div>
       </div>
 
@@ -224,12 +225,12 @@
         <div class="text-[9px] text-slate-600 text-right">※イヤホン推奨（スピーカー時は0%にしてください）</div>
       </div>
 
-      <!-- Self Voice Recording + Leave -->
+      <!-- Self Voice MP3 Recording + Leave -->
       <div class="pt-0.5 flex items-center justify-between gap-2" data-no-touch="true">
         <button id="recBtn" type="button"
           class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm">
           <span id="recDot" class="w-2 h-2 rounded-full bg-red-500"></span>
-          <span id="recBtnText">REC (自分の声)</span>
+          <span id="recBtnText">REC MP3 (自分の声)</span>
         </button>
         <button id="disconnectBtn" type="button"
           class="px-3.5 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition">
@@ -317,9 +318,11 @@
     let wakeLock = null;
     let sidetoneLevel = 0;
 
-    // Recording state (self voice only)
-    let mediaRecorder = null;
-    let recordedChunks = [];
+    // MP3 Recording state (self voice only via Web Audio PCM -> lamejs)
+    let recProcessorNode = null;
+    let recSilentGain = null;
+    let mp3Encoder = null;
+    let mp3DataChunks = [];
     let isRecording = false;
     let recStartTime = 0;
     let recTimer = null;
@@ -455,7 +458,7 @@
       activeFxNodes = [];
     }
 
-    function makeDistortionCurve(amount = 32) {
+    function makeDistortionCurve(amount = 40) {
       const samples = 256;
       const curve = new Float32Array(samples);
       for (let i = 0; i < samples; i++) {
@@ -465,14 +468,86 @@
       return curve;
     }
 
+    // Real-time Dual-Delay-Line Pitch Shifter (drastic pitch change)
+    function buildPitchShifterChain(ctx, inputNode, outputNode, semitones) {
+      const pitchRatio = Math.pow(2, semitones / 12);
+      const bufferTime = 0.085; // 85ms window for deep, clear pitch shifting
+      const overlap = 0.5;
+      const modFreq = (1 - pitchRatio) / bufferTime;
+
+      const delayA = ctx.createDelay(0.5);
+      const delayB = ctx.createDelay(0.5);
+      delayA.delayTime.value = 0;
+      delayB.delayTime.value = 0;
+
+      const gainA = ctx.createGain();
+      const gainB = ctx.createGain();
+      gainA.gain.value = 0;
+      gainB.gain.value = 0;
+
+      const sampleRate = ctx.sampleRate;
+      const tableLen = Math.max(512, Math.floor(sampleRate / Math.max(0.2, Math.abs(modFreq))));
+      const curveDelayA = new Float32Array(tableLen);
+      const curveDelayB = new Float32Array(tableLen);
+      const curveGainA = new Float32Array(tableLen);
+      const curveGainB = new Float32Array(tableLen);
+
+      for (let i = 0; i < tableLen; i++) {
+        const phaseA = i / tableLen;
+        const phaseB = (phaseA + overlap) % 1;
+
+        const sawA = modFreq >= 0 ? phaseA : 1 - phaseA;
+        const sawB = modFreq >= 0 ? phaseB : 1 - phaseB;
+
+        curveDelayA[i] = sawA * bufferTime;
+        curveDelayB[i] = sawB * bufferTime;
+
+        // Hann window crossfade to prevent clicks
+        curveGainA[i] = Math.sin(Math.PI * phaseA);
+        curveGainB[i] = Math.sin(Math.PI * phaseB);
+      }
+
+      const lfoPeriod = 1 / Math.max(0.2, Math.abs(modFreq));
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 1;
+
+      // Drive delay times & crossfade windows via BufferSource loop
+      const controlBuf = ctx.createBuffer(4, tableLen, sampleRate);
+      controlBuf.copyToChannel(curveDelayA, 0);
+      controlBuf.copyToChannel(curveDelayB, 1);
+      controlBuf.copyToChannel(curveGainA, 2);
+      controlBuf.copyToChannel(curveGainB, 3);
+
+      const ctrlSrc = ctx.createBufferSource();
+      ctrlSrc.buffer = controlBuf;
+      ctrlSrc.loop = true;
+
+      const splitter = ctx.createChannelSplitter(4);
+      ctrlSrc.connect(splitter);
+      splitter.connect(delayA.delayTime, 0);
+      splitter.connect(delayB.delayTime, 1);
+      splitter.connect(gainA.gain, 2);
+      splitter.connect(gainB.gain, 3);
+
+      inputNode.connect(delayA);
+      inputNode.connect(delayB);
+      delayA.connect(gainA);
+      delayB.connect(gainB);
+      gainA.connect(outputNode);
+      gainB.connect(outputNode);
+
+      ctrlSrc.start();
+      return [ctrlSrc, splitter, delayA, delayB, gainA, gainB, lfoGain];
+    }
+
     function applyVoiceFx(mode) {
       currentFxMode = mode;
       const labelMap = {
         off: "OFF / BYPASS",
-        deep: "DEEP (渋い低音)",
-        high: "HIGH (高め)",
-        radio: "RADIO (無線機)",
-        robot: "ROBOT (ロボット)"
+        deep: "DEEP (-5半音 渋い低音)",
+        high: "HIGH (+7半音 ハイトーン)",
+        radio: "RADIO (強烈無線機)",
+        robot: "ALIEN (宇宙人・人外)"
       };
       fxStatusText.textContent = labelMap[mode] || "OFF / BYPASS";
 
@@ -487,80 +562,66 @@
       clearFxRouting();
 
       if (mode === "off") {
-        // Complete bypass for zero extra latency
+        // Complete bypass: zero extra latency
         preFxNode.connect(txGainNode);
         return;
       }
 
       if (mode === "deep") {
-        // Warm, low, gravelly voice tone
-        const lowShelf = audioCtx.createBiquadFilter();
-        lowShelf.type = "lowshelf";
-        lowShelf.frequency.value = 260;
-        lowShelf.gain.value = 11;
+        // Drastic -5 semitone pitch shift + warm chest resonance
+        const pitchBus = audioCtx.createGain();
+        pitchBus.gain.value = 1.15;
 
-        const bodyPeak = audioCtx.createBiquadFilter();
-        bodyPeak.type = "peaking";
-        bodyPeak.frequency.value = 140;
-        bodyPeak.Q.value = 1.1;
-        bodyPeak.gain.value = 7;
+        const pitchNodes = buildPitchShifterChain(audioCtx, preFxNode, pitchBus, -5);
 
-        const highCut = audioCtx.createBiquadFilter();
-        highCut.type = "lowpass";
-        highCut.frequency.value = 1950;
+        const chestBoost = audioCtx.createBiquadFilter();
+        chestBoost.type = "lowshelf";
+        chestBoost.frequency.value = 240;
+        chestBoost.gain.value = 8;
 
-        const outGain = audioCtx.createGain();
-        outGain.gain.value = 1.25;
+        const toneSmooth = audioCtx.createBiquadFilter();
+        toneSmooth.type = "lowpass";
+        toneSmooth.frequency.value = 2400;
 
-        preFxNode.connect(lowShelf);
-        lowShelf.connect(bodyPeak);
-        bodyPeak.connect(highCut);
-        highCut.connect(outGain);
-        outGain.connect(txGainNode);
-        activeFxNodes = [lowShelf, bodyPeak, highCut, outGain];
+        pitchBus.connect(chestBoost);
+        chestBoost.connect(toneSmooth);
+        toneSmooth.connect(txGainNode);
+
+        activeFxNodes = [...pitchNodes, pitchBus, chestBoost, toneSmooth];
         return;
       }
 
       if (mode === "high") {
-        const lowCut = audioCtx.createBiquadFilter();
-        lowCut.type = "highpass";
-        lowCut.frequency.value = 420;
+        // Drastic +7 semitone pitch shift + bright formant emphasis
+        const pitchBus = audioCtx.createGain();
+        pitchBus.gain.value = 1.1;
 
-        const brightPeak = audioCtx.createBiquadFilter();
-        brightPeak.type = "peaking";
-        brightPeak.frequency.value = 1850;
-        brightPeak.Q.value = 1.2;
-        brightPeak.gain.value = 10;
+        const pitchNodes = buildPitchShifterChain(audioCtx, preFxNode, pitchBus, 7);
 
-        const highShelf = audioCtx.createBiquadFilter();
-        highShelf.type = "highshelf";
-        highShelf.frequency.value = 2600;
-        highShelf.gain.value = 8;
+        const brightFilter = audioCtx.createBiquadFilter();
+        brightFilter.type = "highshelf";
+        brightFilter.frequency.value = 1800;
+        brightFilter.gain.value = 6;
 
-        const outGain = audioCtx.createGain();
-        outGain.gain.value = 1.15;
+        pitchBus.connect(brightFilter);
+        brightFilter.connect(txGainNode);
 
-        preFxNode.connect(lowCut);
-        lowCut.connect(brightPeak);
-        brightPeak.connect(highShelf);
-        highShelf.connect(outGain);
-        outGain.connect(txGainNode);
-        activeFxNodes = [lowCut, brightPeak, highShelf, outGain];
+        activeFxNodes = [...pitchNodes, pitchBus, brightFilter];
         return;
       }
 
       if (mode === "radio") {
         const bp = audioCtx.createBiquadFilter();
         bp.type = "bandpass";
-        bp.frequency.value = 1450;
-        bp.Q.value = 1.4;
+        bp.frequency.value = 1500;
+        bp.Q.value = 2.0;
 
         const shaper = audioCtx.createWaveShaper();
-        shaper.curve = makeDistortionCurve(36);
+        shaper.curve = makeDistortionCurve(55);
         shaper.oversample = "2x";
 
         const outGain = audioCtx.createGain();
-        outGain.gain.value = 1.1;
+        outGain.gain.value = 1.15;
 
         preFxNode.connect(bp);
         bp.connect(shaper);
@@ -571,22 +632,28 @@
       }
 
       if (mode === "robot") {
+        // Pitch shift (-2 semitones) + 48Hz ring modulation for unmistakable alien/robot voice
+        const pitchBus = audioCtx.createGain();
+        pitchBus.gain.value = 1.0;
+        const pitchNodes = buildPitchShifterChain(audioCtx, preFxNode, pitchBus, -2);
+
         const osc = audioCtx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.value = 55;
+        osc.type = "sawtooth";
+        osc.frequency.value = 48;
 
         const modGain = audioCtx.createGain();
         modGain.gain.value = 0;
 
         const outGain = audioCtx.createGain();
-        outGain.gain.value = 1.3;
+        outGain.gain.value = 1.35;
 
-        preFxNode.connect(modGain);
+        pitchBus.connect(modGain);
         osc.connect(modGain.gain);
         modGain.connect(outGain);
         outGain.connect(txGainNode);
         osc.start();
-        activeFxNodes = [osc, modGain, outGain];
+
+        activeFxNodes = [...pitchNodes, pitchBus, osc, modGain, outGain];
       }
     }
 
@@ -604,12 +671,12 @@
       const source = audioCtx.createMediaStreamSource(stream);
       const highpass = audioCtx.createBiquadFilter();
       highpass.type = "highpass";
-      highpass.frequency.value = 120;
+      highpass.frequency.value = 110;
       highpass.Q.value = 0.7;
 
       const lowpass = audioCtx.createBiquadFilter();
       lowpass.type = "lowpass";
-      lowpass.frequency.value = 3800;
+      lowpass.frequency.value = 4200;
       lowpass.Q.value = 0.7;
 
       const compressor = audioCtx.createDynamicsCompressor();
@@ -641,17 +708,6 @@
       return dest.stream;
     }
 
-    function pickSupportedMimeType() {
-      if (typeof MediaRecorder === "undefined") return "";
-      const candidates = [
-        "audio/mp4",
-        "audio/webm;codecs=opus",
-        "audio/webm",
-        "audio/ogg;codecs=opus"
-      ];
-      return candidates.find(type => MediaRecorder.isTypeSupported(type)) || "";
-    }
-
     function formatElapsed(ms) {
       const totalSec = Math.floor(ms / 1000);
       const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
@@ -659,18 +715,62 @@
       return `${m}:${s}`;
     }
 
+    function floatTo16BitPCM(float32Array) {
+      const int16 = new Int16Array(float32Array.length);
+      for (let i = 0; i < float32Array.length; i++) {
+        const s = Math.max(-1, Math.min(1, float32Array[i]));
+        int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return int16;
+    }
+
     function stopRecording() {
       if (recTimer) {
         clearInterval(recTimer);
         recTimer = null;
       }
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        try { mediaRecorder.stop(); } catch {}
+
+      if (recProcessorNode) {
+        try { recProcessorNode.disconnect(); } catch {}
+        recProcessorNode.onaudioprocess = null;
+        recProcessorNode = null;
       }
+      if (recSilentGain) {
+        try { recSilentGain.disconnect(); } catch {}
+        recSilentGain = null;
+      }
+
+      if (isRecording && mp3Encoder) {
+        try {
+          const endBuf = mp3Encoder.flush();
+          if (endBuf && endBuf.length > 0) mp3DataChunks.push(endBuf);
+        } catch {}
+
+        if (mp3DataChunks.length > 0) {
+          const blob = new Blob(mp3DataChunks, { type: "audio/mp3" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          const safeName = (myName || "unit").replace(/[^\w\-]/g, "_");
+          a.href = url;
+          a.download = `comlink_${roomId || "0000"}_${safeName}_${Date.now()}.mp3`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          recStatus.textContent = "MP3ファイルを保存しました (.mp3)";
+          recStatus.classList.remove("hidden");
+        } else {
+          recStatus.textContent = "録音データがありませんでした";
+          recStatus.classList.remove("hidden");
+        }
+      }
+
+      mp3Encoder = null;
+      mp3DataChunks = [];
       isRecording = false;
       recBtn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm";
       recDot.className = "w-2 h-2 rounded-full bg-red-500";
-      recBtnText.textContent = "REC (自分の声)";
+      recBtnText.textContent = "REC MP3 (自分の声)";
     }
 
     function toggleRecording() {
@@ -678,59 +778,52 @@
         stopRecording();
         return;
       }
-      if (!processedStream || typeof MediaRecorder === "undefined") {
-        recStatus.textContent = "このブラウザでは録音機能に対応していません";
+      if (!audioCtx || !txGainNode) {
+        recStatus.textContent = "入室後に録音を開始してください";
+        recStatus.classList.remove("hidden");
+        return;
+      }
+      if (typeof window.lamejs === "undefined") {
+        recStatus.textContent = "MP3エンコーダの読み込みに失敗しました";
         recStatus.classList.remove("hidden");
         return;
       }
 
-      const mimeType = pickSupportedMimeType();
-      recordedChunks = [];
-      try {
-        mediaRecorder = mimeType
-          ? new MediaRecorder(processedStream, { mimeType })
-          : new MediaRecorder(processedStream);
-      } catch {
-        mediaRecorder = new MediaRecorder(processedStream);
-      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
 
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-      };
+      const sampleRate = audioCtx.sampleRate || 44100;
+      mp3Encoder = new window.lamejs.Mp3Encoder(1, sampleRate, 128);
+      mp3DataChunks = [];
 
-      mediaRecorder.onstop = () => {
-        if (recordedChunks.length === 0) {
-          recStatus.textContent = "録音データがありませんでした";
-          recStatus.classList.remove("hidden");
-          return;
+      const bufferSize = 4096;
+      recProcessorNode = audioCtx.createScriptProcessor(bufferSize, 1, 1);
+      recSilentGain = audioCtx.createGain();
+      recSilentGain.gain.value = 0;
+
+      recProcessorNode.onaudioprocess = (e) => {
+        if (!isRecording || !mp3Encoder) return;
+        const input = e.inputBuffer.getChannelData(0);
+        const pcm16 = floatTo16BitPCM(input);
+        const mp3buf = mp3Encoder.encodeBuffer(pcm16);
+        if (mp3buf && mp3buf.length > 0) {
+          mp3DataChunks.push(mp3buf);
         }
-        const finalType = mediaRecorder.mimeType || mimeType || "audio/webm";
-        const ext = finalType.includes("mp4") ? "mp4" : finalType.includes("ogg") ? "ogg" : "webm";
-        const blob = new Blob(recordedChunks, { type: finalType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        const safeName = (myName || "unit").replace(/[^\w\-]/g, "_");
-        a.href = url;
-        a.download = `comlink_${roomId || "0000"}_${safeName}_${Date.now()}.${ext}`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        recStatus.textContent = `録音ファイルを保存しました (.${ext})`;
-        recStatus.classList.remove("hidden");
       };
 
-      mediaRecorder.start(250);
+      txGainNode.connect(recProcessorNode);
+      recProcessorNode.connect(recSilentGain);
+      recSilentGain.connect(audioCtx.destination);
+
       isRecording = true;
       recStartTime = Date.now();
       recBtn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow";
       recDot.className = "w-2 h-2 rounded-full bg-white animate-pulse-dot";
-      recBtnText.textContent = "STOP / 保存";
-      recStatus.textContent = "REC 00:00（自分の送信音声を録音中）";
+      recBtnText.textContent = "STOP / MP3保存";
+      recStatus.textContent = "REC MP3 00:00（自分の送信音声を録音中）";
       recStatus.classList.remove("hidden");
 
       recTimer = setInterval(() => {
-        recStatus.textContent = `REC ${formatElapsed(Date.now() - recStartTime)}（自分の送信音声を録音中）`;
+        recStatus.textContent = `REC MP3 ${formatElapsed(Date.now() - recStartTime)}（自分の送信音声を録音中）`;
       }, 500);
     }
 
