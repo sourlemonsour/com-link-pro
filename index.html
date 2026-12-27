@@ -146,11 +146,103 @@
       transition: none;
       cursor: grabbing;
     }
+    /* 退室ボタン：乗っただけでは光らせず、押下・実行時のみハイライト */
+    .disconnect-btn {
+      background: rgba(203, 213, 225, 0.9);
+      border: 1px solid #94a3b8;
+      color: #334155;
+      transition: background-color 0.08s ease, color 0.08s ease, border-color 0.08s ease;
+    }
+    .disconnect-btn.is-leaving,
+    .disconnect-btn:active {
+      background: #dc2626;
+      border-color: #991b1b;
+      color: #ffffff;
+    }
     @keyframes pulseDot {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.35; }
     }
     .animate-pulse-dot { animation: pulseDot 1s infinite; }
+
+    /* 横画面：3列レイアウト（左: ステータス＆タリーランプ / 中: 接続ユニット / 右: 残り操作系） */
+    @media (orientation: landscape) and (max-height: 560px) {
+      #appShell {
+        width: calc(100vw - 16px);
+        max-width: none;
+        height: calc(100dvh - 16px);
+        max-height: calc(100dvh - 16px);
+        padding: 10px 14px;
+      }
+      #intercomView:not(.hidden) {
+        display: grid;
+        grid-template-columns: minmax(190px, 1.05fr) minmax(170px, 0.95fr) minmax(240px, 1.25fr);
+        gap: 10px;
+        flex: 1;
+        min-height: 0;
+        padding-top: 8px;
+        padding-bottom: 2px;
+        align-items: stretch;
+      }
+      #colLeft {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        min-height: 0;
+      }
+      #lampWrap {
+        flex: 1;
+        min-height: 0;
+        padding: 0;
+      }
+      #lampBezel {
+        width: min(148px, 44vh);
+        height: min(148px, 44vh);
+        padding: 8px;
+      }
+      #lampMain {
+        font-size: 1.15rem;
+      }
+      #colCenter {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: rgba(203, 213, 225, 0.38);
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        border-radius: 14px;
+        padding: 8px;
+      }
+      #unitList {
+        grid-template-columns: 1fr;
+        max-height: none;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        align-content: start;
+      }
+      #colRight {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        min-height: 0;
+      }
+      #recActionRow {
+        flex-wrap: nowrap;
+      }
+      #recBtn {
+        width: auto;
+        flex: 1;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      #disconnectBtn {
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: 10px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -164,7 +256,7 @@
     <div class="screw absolute bottom-2.5 right-2.5"></div>
 
     <!-- HEADER -->
-    <div class="flex items-center justify-between px-2 pt-0.5 pb-2 border-b border-slate-400/50 shrink-0">
+    <div class="flex items-center justify-between px-2 pt-0.5 pb-1.5 border-b border-slate-400/50 shrink-0">
       <div>
         <div class="text-[9px] font-bold tracking-[0.22em] text-slate-600 uppercase leading-none">Studio Silver Series</div>
         <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">COM-LINK <span class="text-slate-600 font-semibold">PRO</span></h1>
@@ -213,123 +305,120 @@
 
     <!-- ACTIVE INTERCOM VIEW -->
     <div id="intercomView" class="hidden pt-2 pb-1 space-y-2.5">
-      <!-- LCD Banner -->
-      <div id="onAirBanner" class="lcd-panel rounded-2xl px-3 py-2 text-center transition-all">
-        <div class="flex items-center justify-between text-sm font-mono-tech font-bold text-white mb-1 px-1">
-          <span>CH: <strong id="displayRoom" class="text-white font-extrabold">----</strong></span>
-          <span>UNIT: <strong id="displayName" class="text-white font-extrabold">----</strong></span>
+      <!-- LEFT (Landscape Col 1): Status + Tally Lamp -->
+      <div id="colLeft" class="space-y-2.5">
+        <div id="onAirBanner" class="lcd-panel rounded-2xl px-3 py-2 text-center transition-all shrink-0">
+          <div class="flex items-center justify-between text-sm font-mono-tech font-bold text-white mb-1 px-1">
+            <span>CH: <strong id="displayRoom" class="text-white font-extrabold">----</strong></span>
+            <span>UNIT: <strong id="displayName" class="text-white font-extrabold">----</strong></span>
+          </div>
+          <div id="onAirLabel" class="text-[9px] font-bold tracking-[0.25em] text-slate-400 uppercase">CHANNEL CLEAR</div>
+          <div id="onAirNames" class="text-base font-mono-tech font-extrabold text-slate-300 truncate min-h-[24px] leading-tight">READY</div>
         </div>
-        <div id="onAirLabel" class="text-[9px] font-bold tracking-[0.25em] text-slate-400 uppercase">CHANNEL CLEAR</div>
-        <div id="onAirNames" class="text-base font-mono-tech font-extrabold text-slate-300 truncate min-h-[24px] leading-tight">READY</div>
+
+        <div id="lampWrap" class="py-1 flex flex-col items-center justify-center">
+          <div id="lampBezel" class="lamp-bezel w-52 h-52 rounded-full p-4 flex items-center justify-center">
+            <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
+              <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
+              <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
+              <span id="lampSubBottom" class="text-[10px] font-semibold opacity-75">短タップ / 長押し</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Mode Toggle -->
-      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-400/35 border border-slate-400/60" data-no-touch="true">
-        <button id="modePttBtn" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition">
-          PTT (長押し)
-        </button>
-        <button id="modeHfBtn" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider text-slate-700 transition">
-          HANDS-FREE
-        </button>
-      </div>
-
-      <!-- Connected Units -->
-      <div>
-        <div class="flex items-center justify-between px-1 mb-1">
+      <!-- CENTER (Landscape Col 2): Connected Units -->
+      <div id="colCenter">
+        <div class="flex items-center justify-between px-1 mb-1 shrink-0">
           <span class="text-[9px] font-bold tracking-widest text-slate-600 uppercase">Connected Units</span>
           <span id="unitCount" class="text-[9px] font-mono-tech font-bold text-slate-700">0 ONLINE</span>
         </div>
         <div id="unitList" class="grid grid-cols-2 gap-1.5 max-h-[68px] overflow-y-auto pr-0.5"></div>
       </div>
 
-      <!-- Tally Lamp (2x bigger) -->
-      <div class="py-1 flex flex-col items-center">
-        <div class="lamp-bezel w-52 h-52 rounded-full p-4 flex items-center justify-center">
-          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
-            <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
-            <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
-            <span id="lampSubBottom" class="text-[10px] font-semibold opacity-75">短タップ / 長押し</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sidetone Control -->
-      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-2.5 py-1.5 space-y-0.5" data-no-touch="true">
-        <div class="flex items-center justify-between">
-          <label for="sidetoneSlider" class="text-[9px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
-          <span id="sidetoneValue" class="text-[9px] font-mono-tech font-bold text-slate-900">0%</span>
-        </div>
-        <input id="sidetoneSlider" type="range" min="0" max="100" value="0" class="w-full h-1.5 rounded-lg cursor-pointer" />
-      </div>
-
-      <!-- Voice Changer with Slide Unlock (Fixed height) -->
-      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-2.5 py-1.5 space-y-1" data-no-touch="true">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-[9px] font-bold tracking-widest text-slate-700 uppercase shrink-0">Voice FX</span>
-            <span id="fxStatusText" class="text-[9px] font-mono-tech font-bold text-slate-600 truncate">OFF / BYPASS</span>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button id="quickOffBtn" type="button"
-              class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-extrabold transition">
-              即OFF
-            </button>
-            <button id="lockFxBtn" type="button"
-              class="hidden px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-800 text-white text-[9px] font-bold transition">
-              LOCK
-            </button>
-          </div>
-        </div>
-
-        <div class="h-[32px] relative">
-          <!-- Locked state: Slide to unlock -->
-          <div id="fxLockOverlay" class="slide-track h-[32px] flex items-center justify-center">
-            <span class="text-[9px] font-mono-tech font-bold tracking-wider text-slate-300 pl-10 pointer-events-none">
-              SLIDE TO UNLOCK →
-            </span>
-            <div id="fxSlideThumb" class="slide-thumb">🔒</div>
-          </div>
-
-          <!-- Unlocked state: 4 presets -->
-          <div id="fxControls" class="hidden h-[32px] grid grid-cols-4 gap-1">
-            <button type="button" data-fx="off" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
-            <button type="button" data-fx="dandy" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ダンディ</button>
-            <button type="button" data-fx="helium" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ヘリウム</button>
-            <button type="button" data-fx="minion" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ミニオンズ</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Self Voice MP3 Recording + Leave (Fixed height) -->
-      <div class="space-y-1" data-no-touch="true">
-        <div class="flex items-center justify-between gap-2">
-          <button id="recBtn" type="button"
-            class="w-[144px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
-            <span id="recDot" class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
-            <span id="recBtnText">REC MP3</span>
+      <!-- RIGHT (Landscape Col 3): Mode, Sidetone, Voice FX, REC & Leave -->
+      <div id="colRight" class="space-y-2">
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-400/35 border border-slate-400/60 shrink-0" data-no-touch="true">
+          <button id="modePttBtn" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition">
+            PTT (長押し)
           </button>
-          <button id="disconnectBtn" type="button"
-            class="px-3 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition whitespace-nowrap">
-            DISCONNECT / 退室
+          <button id="modeHfBtn" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider text-slate-700 transition">
+            HANDS-FREE
           </button>
         </div>
 
-        <!-- Fixed-height tray -->
-        <div class="h-[26px] bg-slate-200/80 border border-slate-400/60 rounded-lg px-2 flex items-center justify-between gap-2">
-          <span id="recStatus" class="text-[9px] font-mono-tech text-slate-600 font-bold truncate">REC READY</span>
-          <div id="recClipActions" class="hidden flex items-center gap-1 shrink-0">
-            <button id="recPlayBtn" type="button"
-              class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-bold transition">
-              ▶ 試聴
+        <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-2.5 py-1.5 space-y-0.5 shrink-0" data-no-touch="true">
+          <div class="flex items-center justify-between">
+            <label for="sidetoneSlider" class="text-[9px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
+            <span id="sidetoneValue" class="text-[9px] font-mono-tech font-bold text-slate-900">0%</span>
+          </div>
+          <input id="sidetoneSlider" type="range" min="0" max="100" value="0" class="w-full h-1.5 rounded-lg cursor-pointer" />
+        </div>
+
+        <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-2.5 py-1.5 space-y-1 shrink-0" data-no-touch="true">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-[9px] font-bold tracking-widest text-slate-700 uppercase shrink-0">Voice FX</span>
+              <span id="fxStatusText" class="text-[9px] font-mono-tech font-bold text-slate-600 truncate">OFF / BYPASS</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="quickOffBtn" type="button"
+                class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-extrabold transition">
+                即OFF
+              </button>
+              <button id="lockFxBtn" type="button"
+                class="hidden px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-800 text-white text-[9px] font-bold transition">
+                LOCK
+              </button>
+            </div>
+          </div>
+
+          <div class="h-[32px] relative">
+            <div id="fxLockOverlay" class="slide-track h-[32px] flex items-center justify-center">
+              <span class="text-[9px] font-mono-tech font-bold tracking-wider text-slate-300 pl-10 pointer-events-none">
+                SLIDE TO UNLOCK →
+              </span>
+              <div id="fxSlideThumb" class="slide-thumb">🔒</div>
+            </div>
+
+            <div id="fxControls" class="hidden h-[32px] grid grid-cols-4 gap-1">
+              <button type="button" data-fx="off" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
+              <button type="button" data-fx="dandy" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ダンディ</button>
+              <button type="button" data-fx="helium" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ヘリウム</button>
+              <button type="button" data-fx="minion" class="fx-btn h-full rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ミニオンズ</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-1 shrink-0" data-no-touch="true">
+          <div id="recActionRow" class="flex items-center justify-between gap-2">
+            <button id="recBtn" type="button"
+              class="w-[144px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
+              <span id="recDot" class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+              <span id="recBtnText">REC MP3</span>
             </button>
-            <button id="recSaveBtn" type="button"
-              class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white text-[9px] font-bold transition">
-              ⬇ 保存
+            <button id="disconnectBtn" type="button"
+              class="disconnect-btn px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">
+              DISCONNECT / 退室
             </button>
-            <button id="recClearBtn" type="button"
-              class="px-1.5 py-0.5 rounded bg-slate-300 hover:bg-red-100 text-slate-700 hover:text-red-700 text-[9px] font-bold transition">
-              ✕
-            </button>
+          </div>
+
+          <div class="h-[26px] bg-slate-200/80 border border-slate-400/60 rounded-lg px-2 flex items-center justify-between gap-2">
+            <span id="recStatus" class="text-[9px] font-mono-tech text-slate-600 font-bold truncate">REC READY</span>
+            <div id="recClipActions" class="hidden flex items-center gap-1 shrink-0">
+              <button id="recPlayBtn" type="button"
+                class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-bold transition">
+                ▶ 試聴
+              </button>
+              <button id="recSaveBtn" type="button"
+                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white text-[9px] font-bold transition">
+                ⬇ 保存
+              </button>
+              <button id="recClearBtn" type="button"
+                class="px-1.5 py-0.5 rounded bg-slate-300 hover:bg-red-100 text-slate-700 hover:text-red-700 text-[9px] font-bold transition">
+                ✕
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1425,6 +1514,7 @@
 
       connectBtn.disabled = true;
       isDisconnecting = false;
+      disconnectBtn.classList.remove("is-leaving");
       setConnectionStatus("connecting");
 
       try {
@@ -1543,6 +1633,7 @@
     async function disconnectRoom({ silentExit = false } = {}) {
       if (isDisconnecting) return;
       isDisconnecting = true;
+      disconnectBtn.classList.add("is-leaving");
       isTalking = false;
 
       if (isRecording) stopRecording();
@@ -1585,6 +1676,7 @@
       myId = "";
       myName = "";
       isDisconnecting = false;
+      disconnectBtn.classList.remove("is-leaving");
       setFxLocked(true);
       intercomView.classList.add("hidden");
       setupView.classList.remove("hidden");
@@ -1592,6 +1684,15 @@
     }
 
     connectBtn.addEventListener("click", connectRoom);
+    disconnectBtn.addEventListener("pointerdown", () => {
+      if (!isDisconnecting) disconnectBtn.classList.add("is-leaving");
+    });
+    disconnectBtn.addEventListener("pointerup", () => {
+      if (!isDisconnecting) disconnectBtn.classList.remove("is-leaving");
+    });
+    disconnectBtn.addEventListener("pointercancel", () => {
+      if (!isDisconnecting) disconnectBtn.classList.remove("is-leaving");
+    });
     disconnectBtn.addEventListener("click", () => disconnectRoom({ silentExit: false }));
     recBtn.addEventListener("click", toggleRecording);
     modePttBtn.addEventListener("click", () => setMode("ptt"));
