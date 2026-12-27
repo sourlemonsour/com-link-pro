@@ -98,6 +98,39 @@
     input[type="range"] {
       accent-color: #1e293b;
     }
+    .slide-track {
+      position: relative;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
+      border: 1px solid #475569;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
+      overflow: hidden;
+      touch-action: none;
+    }
+    .slide-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 58px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+      border: 1px solid #94a3b8;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #0f172a;
+      cursor: grab;
+      transition: transform 0.14s ease-out;
+    }
+    .slide-thumb.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
     @keyframes pulseDot {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.35; }
@@ -200,17 +233,38 @@
         </div>
       </div>
 
-      <!-- Voice Changer (OFF = Complete Bypass) -->
+      <!-- Voice Changer with Slide Unlock (OFF = Complete Bypass) -->
       <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1.5" data-no-touch="true">
-        <div class="flex items-center justify-between">
-          <span class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Voice FX (ボイチェン)</span>
-          <span id="fxStatusText" class="text-[10px] font-mono-tech font-bold text-slate-600">OFF / BYPASS</span>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-[10px] font-bold tracking-widest text-slate-700 uppercase shrink-0">Voice FX</span>
+            <span id="fxStatusText" class="text-[10px] font-mono-tech font-bold text-slate-600 truncate">OFF / BYPASS</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="quickOffBtn" type="button"
+              class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-extrabold transition">
+              即OFF
+            </button>
+            <button id="lockFxBtn" type="button"
+              class="hidden px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-800 text-white text-[10px] font-bold transition">
+              LOCK
+            </button>
+          </div>
         </div>
-        <div class="grid grid-cols-5 gap-1">
+
+        <!-- Locked state: Slide to unlock -->
+        <div id="fxLockOverlay" class="slide-track flex items-center justify-center">
+          <span class="text-[10px] font-mono-tech font-bold tracking-wider text-slate-300 pl-10 pointer-events-none">
+            SLIDE TO UNLOCK →
+          </span>
+          <div id="fxSlideThumb" class="slide-thumb">🔒</div>
+        </div>
+
+        <!-- Unlocked state: 4 presets -->
+        <div id="fxControls" class="hidden grid grid-cols-4 gap-1">
           <button type="button" data-fx="off" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
           <button type="button" data-fx="dandy" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ダンディ</button>
           <button type="button" data-fx="helium" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ヘリウム</button>
-          <button type="button" data-fx="anime" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">アニメ女子</button>
           <button type="button" data-fx="minion" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ミニオンズ</button>
         </div>
       </div>
@@ -279,6 +333,11 @@
     const presetButtons = Array.from(document.querySelectorAll(".preset-btn"));
     const fxButtons = Array.from(document.querySelectorAll(".fx-btn"));
     const fxStatusText = document.getElementById("fxStatusText");
+    const fxLockOverlay = document.getElementById("fxLockOverlay");
+    const fxSlideThumb = document.getElementById("fxSlideThumb");
+    const fxControls = document.getElementById("fxControls");
+    const quickOffBtn = document.getElementById("quickOffBtn");
+    const lockFxBtn = document.getElementById("lockFxBtn");
     const randomRoomBtn = document.getElementById("randomRoomBtn");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
@@ -343,6 +402,69 @@
     let holdTimer = null;
     let isLongPressHold = false;
     let stateBeforeHold = false;
+
+    // Voice FX Slide Unlock state
+    let isFxUnlocked = false;
+    let slidePointerId = null;
+    let slideStartX = 0;
+    let slideMaxX = 0;
+
+    function setFxLocked(locked) {
+      isFxUnlocked = !locked;
+      if (locked) {
+        fxControls.classList.add("hidden");
+        fxLockOverlay.classList.remove("hidden");
+        lockFxBtn.classList.add("hidden");
+        fxSlideThumb.style.transform = "translateX(0px)";
+        fxSlideThumb.textContent = "🔒";
+      } else {
+        fxLockOverlay.classList.add("hidden");
+        fxControls.classList.remove("hidden");
+        lockFxBtn.classList.remove("hidden");
+      }
+    }
+
+    fxSlideThumb.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      slidePointerId = e.pointerId;
+      slideStartX = e.clientX;
+      const trackRect = fxLockOverlay.getBoundingClientRect();
+      const thumbRect = fxSlideThumb.getBoundingClientRect();
+      slideMaxX = Math.max(10, trackRect.width - thumbRect.width - 6);
+      fxSlideThumb.classList.add("dragging");
+      fxSlideThumb.setPointerCapture(e.pointerId);
+    });
+
+    fxSlideThumb.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== slidePointerId) return;
+      const dx = Math.max(0, Math.min(slideMaxX, e.clientX - slideStartX));
+      fxSlideThumb.style.transform = `translateX(${dx}px)`;
+      if (dx >= slideMaxX * 0.82) {
+        slidePointerId = null;
+        fxSlideThumb.classList.remove("dragging");
+        setFxLocked(false);
+      }
+    });
+
+    function resetSlideThumb(e) {
+      if (e.pointerId !== slidePointerId) return;
+      slidePointerId = null;
+      fxSlideThumb.classList.remove("dragging");
+      fxSlideThumb.style.transform = "translateX(0px)";
+    }
+
+    fxSlideThumb.addEventListener("pointerup", resetSlideThumb);
+    fxSlideThumb.addEventListener("pointercancel", resetSlideThumb);
+
+    quickOffBtn.addEventListener("click", () => {
+      applyVoiceFx("off");
+      setFxLocked(true);
+    });
+
+    lockFxBtn.addEventListener("click", () => {
+      setFxLocked(true);
+    });
 
     function highlightPreset(value) {
       const normalized = (value || "").trim().toLowerCase();
@@ -459,7 +581,6 @@
       activeFxNodes = [];
     }
 
-    // Real-time Dual-Delay-Line Pitch Shifter
     function buildPitchShifterChain(ctx, inputNode, outputNode, semitones, bufferTime = 0.085) {
       const pitchRatio = Math.pow(2, semitones / 12);
       const overlap = 0.5;
@@ -530,10 +651,13 @@
         off: "OFF / BYPASS",
         dandy: "ダンディ (-5半音)",
         helium: "ヘリウム (+10半音)",
-        anime: "アニメ女子 (+7.5半音)",
         minion: "ミニオンズ (解読不能)"
       };
       fxStatusText.textContent = labelMap[mode] || "OFF / BYPASS";
+
+      quickOffBtn.className = mode === "off"
+        ? "px-2 py-0.5 rounded bg-slate-600 text-white text-[10px] font-extrabold transition"
+        : "px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-extrabold transition";
 
       fxButtons.forEach(btn => {
         const active = btn.dataset.fx === mode;
@@ -600,36 +724,6 @@
         brightShelf.connect(txGainNode);
 
         activeFxNodes = [...pitchNodes, pitchBus, lowCut, airyPeak, brightShelf];
-        return;
-      }
-
-      if (mode === "anime") {
-        const pitchBus = audioCtx.createGain();
-        pitchBus.gain.value = 1.12;
-
-        const pitchNodes = buildPitchShifterChain(audioCtx, preFxNode, pitchBus, 7.5, 0.08);
-
-        const lowCut = audioCtx.createBiquadFilter();
-        lowCut.type = "highpass";
-        lowCut.frequency.value = 260;
-
-        const cuteFormant = audioCtx.createBiquadFilter();
-        cuteFormant.type = "peaking";
-        cuteFormant.frequency.value = 1950;
-        cuteFormant.Q.value = 1.8;
-        cuteFormant.gain.value = 9;
-
-        const sparkle = audioCtx.createBiquadFilter();
-        sparkle.type = "highshelf";
-        sparkle.frequency.value = 3000;
-        sparkle.gain.value = 6;
-
-        pitchBus.connect(lowCut);
-        lowCut.connect(cuteFormant);
-        cuteFormant.connect(sparkle);
-        sparkle.connect(txGainNode);
-
-        activeFxNodes = [...pitchNodes, pitchBus, lowCut, cuteFormant, sparkle];
         return;
       }
 
@@ -1322,6 +1416,7 @@
         displayName.textContent = myName;
         setupView.classList.add("hidden");
         intercomView.classList.remove("hidden");
+        setFxLocked(true);
         setConnectionStatus("online");
         setMode("ptt");
         syncLampAndOverlay();
@@ -1378,6 +1473,7 @@
       myId = "";
       myName = "";
       isDisconnecting = false;
+      setFxLocked(true);
       intercomView.classList.add("hidden");
       setupView.classList.remove("hidden");
       setConnectionStatus("standby");
