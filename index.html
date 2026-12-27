@@ -162,7 +162,7 @@
     </div>
 
     <!-- ACTIVE INTERCOM VIEW -->
-    <div id="intercomView" class="hidden pt-3 pb-2 space-y-3.5">
+    <div id="intercomView" class="hidden pt-3 pb-2 space-y-3">
       <div id="onAirBanner" class="lcd-panel rounded-2xl p-3 text-center transition-all">
         <div class="flex items-center justify-between text-base font-mono-tech font-bold text-white mb-2 px-1">
           <span>CH: <strong id="displayRoom" class="text-white font-extrabold">----</strong></span>
@@ -186,19 +186,35 @@
           <span class="text-[10px] font-bold tracking-widest text-slate-600 uppercase">Connected Units</span>
           <span id="unitCount" class="text-[10px] font-mono-tech font-bold text-slate-700">0 ONLINE</span>
         </div>
-        <div id="unitList" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
+        <div id="unitList" class="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto pr-0.5"></div>
       </div>
 
-      <div class="pt-1 flex flex-col items-center">
-        <div class="lamp-bezel w-40 h-40 rounded-full p-3 flex items-center justify-center">
+      <div class="pt-0.5 flex flex-col items-center">
+        <div class="lamp-bezel w-36 h-36 rounded-full p-3 flex items-center justify-center">
           <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
             <span id="lampSubTop" class="text-[9px] font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
-            <span id="lampMain" class="text-xl font-black tracking-widest">STANDBY</span>
+            <span id="lampMain" class="text-lg font-black tracking-widest">STANDBY</span>
             <span id="lampSubBottom" class="text-[9px] font-semibold opacity-75">短タップ切替 / 長押しPTT</span>
           </div>
         </div>
       </div>
 
+      <!-- Voice Changer (OFF = Complete Bypass) -->
+      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1.5" data-no-touch="true">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Voice FX (ボイチェン)</span>
+          <span id="fxStatusText" class="text-[10px] font-mono-tech font-bold text-slate-600">OFF / BYPASS</span>
+        </div>
+        <div class="grid grid-cols-5 gap-1">
+          <button type="button" data-fx="off" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition">OFF</button>
+          <button type="button" data-fx="deep" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">渋い低音</button>
+          <button type="button" data-fx="high" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">高め</button>
+          <button type="button" data-fx="radio" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">無線機</button>
+          <button type="button" data-fx="robot" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ロボット</button>
+        </div>
+      </div>
+
+      <!-- Sidetone Control -->
       <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1" data-no-touch="true">
         <div class="flex items-center justify-between">
           <label for="sidetoneSlider" class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
@@ -208,13 +224,19 @@
         <div class="text-[9px] text-slate-600 text-right">※イヤホン推奨（スピーカー時は0%にしてください）</div>
       </div>
 
-      <div class="pt-0.5 flex items-center justify-between" data-no-touch="true">
-        <span class="text-[9px] font-mono-tech font-bold text-slate-600">TOUCH ANYWHERE</span>
+      <!-- Self Voice Recording + Leave -->
+      <div class="pt-0.5 flex items-center justify-between gap-2" data-no-touch="true">
+        <button id="recBtn" type="button"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm">
+          <span id="recDot" class="w-2 h-2 rounded-full bg-red-500"></span>
+          <span id="recBtnText">REC (自分の声)</span>
+        </button>
         <button id="disconnectBtn" type="button"
           class="px-3.5 py-1.5 rounded-lg bg-slate-300/90 hover:bg-red-100 border border-slate-400 text-[11px] font-bold text-slate-700 hover:text-red-700 transition">
           DISCONNECT / 退室
         </button>
       </div>
+      <div id="recStatus" class="hidden text-[10px] font-mono-tech text-center text-red-700 font-bold" data-no-touch="true"></div>
     </div>
   </div>
 
@@ -254,9 +276,15 @@
     const roomInput = document.getElementById("roomInput");
     const nameInput = document.getElementById("nameInput");
     const presetButtons = Array.from(document.querySelectorAll(".preset-btn"));
+    const fxButtons = Array.from(document.querySelectorAll(".fx-btn"));
+    const fxStatusText = document.getElementById("fxStatusText");
     const randomRoomBtn = document.getElementById("randomRoomBtn");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
+    const recBtn = document.getElementById("recBtn");
+    const recDot = document.getElementById("recDot");
+    const recBtnText = document.getElementById("recBtnText");
+    const recStatus = document.getElementById("recStatus");
     const setupError = document.getElementById("setupError");
     const connDot = document.getElementById("connDot");
     const connText = document.getElementById("connText");
@@ -281,10 +309,20 @@
     let rawStream = null;
     let processedStream = null;
     let audioCtx = null;
+    let preFxNode = null;
     let txGainNode = null;
     let sidetoneGainNode = null;
+    let currentFxMode = "off";
+    let activeFxNodes = [];
     let wakeLock = null;
     let sidetoneLevel = 0;
+
+    // Recording state (self voice only)
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let recStartTime = 0;
+    let recTimer = null;
 
     let roomId = "";
     let myId = "";
@@ -404,6 +442,160 @@
       }
     });
 
+    function clearFxRouting() {
+      if (preFxNode) {
+        try { preFxNode.disconnect(); } catch {}
+      }
+      activeFxNodes.forEach(node => {
+        try {
+          if (typeof node.stop === "function") node.stop();
+        } catch {}
+        try { node.disconnect(); } catch {}
+      });
+      activeFxNodes = [];
+    }
+
+    function makeDistortionCurve(amount = 32) {
+      const samples = 256;
+      const curve = new Float32Array(samples);
+      for (let i = 0; i < samples; i++) {
+        const x = (i * 2) / samples - 1;
+        curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
+
+    function applyVoiceFx(mode) {
+      currentFxMode = mode;
+      const labelMap = {
+        off: "OFF / BYPASS",
+        deep: "DEEP (渋い低音)",
+        high: "HIGH (高め)",
+        radio: "RADIO (無線機)",
+        robot: "ROBOT (ロボット)"
+      };
+      fxStatusText.textContent = labelMap[mode] || "OFF / BYPASS";
+
+      fxButtons.forEach(btn => {
+        const active = btn.dataset.fx === mode;
+        btn.className = active
+          ? "fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-white shadow transition"
+          : "fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition";
+      });
+
+      if (!audioCtx || !preFxNode || !txGainNode) return;
+      clearFxRouting();
+
+      if (mode === "off") {
+        // Complete bypass for zero extra latency
+        preFxNode.connect(txGainNode);
+        return;
+      }
+
+      if (mode === "deep") {
+        // Warm, low, gravelly voice tone
+        const lowShelf = audioCtx.createBiquadFilter();
+        lowShelf.type = "lowshelf";
+        lowShelf.frequency.value = 260;
+        lowShelf.gain.value = 11;
+
+        const bodyPeak = audioCtx.createBiquadFilter();
+        bodyPeak.type = "peaking";
+        bodyPeak.frequency.value = 140;
+        bodyPeak.Q.value = 1.1;
+        bodyPeak.gain.value = 7;
+
+        const highCut = audioCtx.createBiquadFilter();
+        highCut.type = "lowpass";
+        highCut.frequency.value = 1950;
+
+        const outGain = audioCtx.createGain();
+        outGain.gain.value = 1.25;
+
+        preFxNode.connect(lowShelf);
+        lowShelf.connect(bodyPeak);
+        bodyPeak.connect(highCut);
+        highCut.connect(outGain);
+        outGain.connect(txGainNode);
+        activeFxNodes = [lowShelf, bodyPeak, highCut, outGain];
+        return;
+      }
+
+      if (mode === "high") {
+        const lowCut = audioCtx.createBiquadFilter();
+        lowCut.type = "highpass";
+        lowCut.frequency.value = 420;
+
+        const brightPeak = audioCtx.createBiquadFilter();
+        brightPeak.type = "peaking";
+        brightPeak.frequency.value = 1850;
+        brightPeak.Q.value = 1.2;
+        brightPeak.gain.value = 10;
+
+        const highShelf = audioCtx.createBiquadFilter();
+        highShelf.type = "highshelf";
+        highShelf.frequency.value = 2600;
+        highShelf.gain.value = 8;
+
+        const outGain = audioCtx.createGain();
+        outGain.gain.value = 1.15;
+
+        preFxNode.connect(lowCut);
+        lowCut.connect(brightPeak);
+        brightPeak.connect(highShelf);
+        highShelf.connect(outGain);
+        outGain.connect(txGainNode);
+        activeFxNodes = [lowCut, brightPeak, highShelf, outGain];
+        return;
+      }
+
+      if (mode === "radio") {
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1450;
+        bp.Q.value = 1.4;
+
+        const shaper = audioCtx.createWaveShaper();
+        shaper.curve = makeDistortionCurve(36);
+        shaper.oversample = "2x";
+
+        const outGain = audioCtx.createGain();
+        outGain.gain.value = 1.1;
+
+        preFxNode.connect(bp);
+        bp.connect(shaper);
+        shaper.connect(outGain);
+        outGain.connect(txGainNode);
+        activeFxNodes = [bp, shaper, outGain];
+        return;
+      }
+
+      if (mode === "robot") {
+        const osc = audioCtx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = 55;
+
+        const modGain = audioCtx.createGain();
+        modGain.gain.value = 0;
+
+        const outGain = audioCtx.createGain();
+        outGain.gain.value = 1.3;
+
+        preFxNode.connect(modGain);
+        osc.connect(modGain.gain);
+        modGain.connect(outGain);
+        outGain.connect(txGainNode);
+        osc.start();
+        activeFxNodes = [osc, modGain, outGain];
+      }
+    }
+
+    fxButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyVoiceFx(btn.dataset.fx || "off");
+      });
+    });
+
     function setupAudioPipeline(stream) {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContextClass();
@@ -427,6 +619,8 @@
       compressor.attack.value = 0.005;
       compressor.release.value = 0.15;
 
+      preFxNode = compressor;
+
       txGainNode = audioCtx.createGain();
       txGainNode.gain.value = 0.0001;
 
@@ -437,12 +631,107 @@
       source.connect(highpass);
       highpass.connect(lowpass);
       lowpass.connect(compressor);
-      compressor.connect(txGainNode);
+
       txGainNode.connect(dest);
       txGainNode.connect(sidetoneGainNode);
       sidetoneGainNode.connect(audioCtx.destination);
 
+      applyVoiceFx(currentFxMode);
+
       return dest.stream;
+    }
+
+    function pickSupportedMimeType() {
+      if (typeof MediaRecorder === "undefined") return "";
+      const candidates = [
+        "audio/mp4",
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/ogg;codecs=opus"
+      ];
+      return candidates.find(type => MediaRecorder.isTypeSupported(type)) || "";
+    }
+
+    function formatElapsed(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function stopRecording() {
+      if (recTimer) {
+        clearInterval(recTimer);
+        recTimer = null;
+      }
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch {}
+      }
+      isRecording = false;
+      recBtn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm";
+      recDot.className = "w-2 h-2 rounded-full bg-red-500";
+      recBtnText.textContent = "REC (自分の声)";
+    }
+
+    function toggleRecording() {
+      if (isRecording) {
+        stopRecording();
+        return;
+      }
+      if (!processedStream || typeof MediaRecorder === "undefined") {
+        recStatus.textContent = "このブラウザでは録音機能に対応していません";
+        recStatus.classList.remove("hidden");
+        return;
+      }
+
+      const mimeType = pickSupportedMimeType();
+      recordedChunks = [];
+      try {
+        mediaRecorder = mimeType
+          ? new MediaRecorder(processedStream, { mimeType })
+          : new MediaRecorder(processedStream);
+      } catch {
+        mediaRecorder = new MediaRecorder(processedStream);
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        if (recordedChunks.length === 0) {
+          recStatus.textContent = "録音データがありませんでした";
+          recStatus.classList.remove("hidden");
+          return;
+        }
+        const finalType = mediaRecorder.mimeType || mimeType || "audio/webm";
+        const ext = finalType.includes("mp4") ? "mp4" : finalType.includes("ogg") ? "ogg" : "webm";
+        const blob = new Blob(recordedChunks, { type: finalType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const safeName = (myName || "unit").replace(/[^\w\-]/g, "_");
+        a.href = url;
+        a.download = `comlink_${roomId || "0000"}_${safeName}_${Date.now()}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        recStatus.textContent = `録音ファイルを保存しました (.${ext})`;
+        recStatus.classList.remove("hidden");
+      };
+
+      mediaRecorder.start(250);
+      isRecording = true;
+      recStartTime = Date.now();
+      recBtn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow";
+      recDot.className = "w-2 h-2 rounded-full bg-white animate-pulse-dot";
+      recBtnText.textContent = "STOP / 保存";
+      recStatus.textContent = "REC 00:00（自分の送信音声を録音中）";
+      recStatus.classList.remove("hidden");
+
+      recTimer = setInterval(() => {
+        recStatus.textContent = `REC ${formatElapsed(Date.now() - recStartTime)}（自分の送信音声を録音中）`;
+      }, 500);
     }
 
     function applySidetoneGain() {
@@ -760,6 +1049,7 @@
 
     async function connectRoom() {
       clearError();
+      recStatus.classList.add("hidden");
       const r = roomInput.value.trim();
       const n = nameInput.value.trim();
       if (!/^\d{4}$/.test(r)) return showError("4桁のルームIDを入力してください。");
@@ -886,6 +1176,7 @@
       isDisconnecting = true;
       isTalking = false;
 
+      if (isRecording) stopRecording();
       clearGestureTimers();
       activePointerId = null;
       isLongPressHold = false;
@@ -895,6 +1186,7 @@
       unsubs = [];
 
       await fadeOutAudioBeforeClose(silentExit ? 10 : 35);
+      clearFxRouting();
 
       Object.keys(peers).forEach(cleanupPeer);
       peers = {};
@@ -910,6 +1202,7 @@
       if (rawStream) { rawStream.getTracks().forEach(t => t.stop()); rawStream = null; }
       if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
       if (audioCtx) { try { await audioCtx.close(); } catch {} audioCtx = null; }
+      preFxNode = null;
       txGainNode = null;
       sidetoneGainNode = null;
 
@@ -929,10 +1222,12 @@
 
     connectBtn.addEventListener("click", connectRoom);
     disconnectBtn.addEventListener("click", () => disconnectRoom({ silentExit: false }));
+    recBtn.addEventListener("click", toggleRecording);
     modePttBtn.addEventListener("click", () => setMode("ptt"));
     modeHfBtn.addEventListener("click", () => setMode("hf"));
 
     function handlePageExit() {
+      if (isRecording) stopRecording();
       if (roomId && myId) {
         remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
       }
@@ -941,6 +1236,7 @@
           const now = audioCtx.currentTime;
           if (txGainNode) txGainNode.gain.setValueAtTime(0.0001, now);
           if (sidetoneGainNode) sidetoneGainNode.gain.setValueAtTime(0.0001, now);
+          clearFxRouting();
           audioCtx.close().catch(() => {});
         } catch {}
       }
