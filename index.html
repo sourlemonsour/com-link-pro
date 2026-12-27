@@ -233,7 +233,17 @@
         </div>
       </div>
 
-      <!-- Voice Changer with Slide Unlock (OFF = Complete Bypass) -->
+      <!-- Sidetone Control (Moved above Voice FX) -->
+      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1" data-no-touch="true">
+        <div class="flex items-center justify-between">
+          <label for="sidetoneSlider" class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
+          <span id="sidetoneValue" class="text-[10px] font-mono-tech font-bold text-slate-900">0%</span>
+        </div>
+        <input id="sidetoneSlider" type="range" min="0" max="100" value="0" class="w-full h-1.5 rounded-lg cursor-pointer" />
+        <div class="text-[9px] text-slate-600 text-right">※イヤホン推奨（スピーカー時は0%にしてください）</div>
+      </div>
+
+      <!-- Voice Changer with Slide Unlock (OFF = Complete Bypass + Auto Lock) -->
       <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1.5" data-no-touch="true">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -267,16 +277,6 @@
           <button type="button" data-fx="helium" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ヘリウム</button>
           <button type="button" data-fx="minion" class="fx-btn py-1.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-400/70 transition">ミニオンズ</button>
         </div>
-      </div>
-
-      <!-- Sidetone Control -->
-      <div class="bg-slate-300/60 border border-slate-400/70 rounded-xl px-3 py-2 space-y-1" data-no-touch="true">
-        <div class="flex items-center justify-between">
-          <label for="sidetoneSlider" class="text-[10px] font-bold tracking-widest text-slate-700 uppercase">Side Tone (返り音量)</label>
-          <span id="sidetoneValue" class="text-[10px] font-mono-tech font-bold text-slate-900">0%</span>
-        </div>
-        <input id="sidetoneSlider" type="range" min="0" max="100" value="0" class="w-full h-1.5 rounded-lg cursor-pointer" />
-        <div class="text-[9px] text-slate-600 text-right">※イヤホン推奨（スピーカー時は0%にしてください）</div>
       </div>
 
       <!-- Self Voice MP3 Recording + Leave -->
@@ -457,14 +457,13 @@
     fxSlideThumb.addEventListener("pointerup", resetSlideThumb);
     fxSlideThumb.addEventListener("pointercancel", resetSlideThumb);
 
-    quickOffBtn.addEventListener("click", () => {
+    function turnOffFxAndLock() {
       applyVoiceFx("off");
       setFxLocked(true);
-    });
+    }
 
-    lockFxBtn.addEventListener("click", () => {
-      setFxLocked(true);
-    });
+    quickOffBtn.addEventListener("click", turnOffFxAndLock);
+    lockFxBtn.addEventListener("click", () => setFxLocked(true));
 
     function highlightPreset(value) {
       const normalized = (value || "").trim().toLowerCase();
@@ -786,8 +785,14 @@
     }
 
     fxButtons.forEach(btn => {
-      btn.addEventListener("click", () => {
-        applyVoiceFx(btn.dataset.fx || "off");
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const mode = btn.dataset.fx || "off";
+        if (mode === "off") {
+          turnOffFxAndLock();
+        } else {
+          applyVoiceFx(mode);
+        }
       });
     });
 
