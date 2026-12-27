@@ -146,7 +146,6 @@
       transition: none;
       cursor: grabbing;
     }
-    /* 退室ボタン：乗っただけでは光らせず、押下・実行時のみハイライト */
     .disconnect-btn {
       background: rgba(203, 213, 225, 0.9);
       border: 1px solid #94a3b8;
@@ -165,7 +164,22 @@
     }
     .animate-pulse-dot { animation: pulseDot 1s infinite; }
 
-    /* 横画面：3列レイアウト（左: ステータス＆タリーランプ / 中: 接続ユニット / 右: 残り操作系） */
+    /* 縦画面：ステータス → 接続ユニット → タリーランプ → 右操作系 */
+    #intercomView:not(.hidden) {
+      display: grid;
+      grid-template-areas:
+        "status"
+        "units"
+        "lamp"
+        "controls";
+      gap: 10px;
+    }
+    #statusArea { grid-area: status; }
+    #unitsArea { grid-area: units; }
+    #lampArea { grid-area: lamp; }
+    #controlsArea { grid-area: controls; }
+
+    /* 横画面：3列レイアウト（左: タリーランプのみ大 / 中: ステータス＆接続ユニット / 右: 残り操作系） */
     @media (orientation: landscape) and (max-height: 560px) {
       #appShell {
         width: calc(100vw - 16px);
@@ -176,7 +190,11 @@
       }
       #intercomView:not(.hidden) {
         display: grid;
-        grid-template-columns: minmax(190px, 1.05fr) minmax(170px, 0.95fr) minmax(240px, 1.25fr);
+        grid-template-columns: minmax(190px, 1.05fr) minmax(190px, 1.0fr) minmax(240px, 1.2fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+          "lamp status controls"
+          "lamp units controls";
         gap: 10px;
         flex: 1;
         min-height: 0;
@@ -184,27 +202,22 @@
         padding-bottom: 2px;
         align-items: stretch;
       }
-      #colLeft {
+      #lampArea {
         display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 6px;
-        min-height: 0;
-      }
-      #lampWrap {
-        flex: 1;
-        min-height: 0;
+        align-items: center;
+        justify-content: center;
         padding: 0;
+        min-height: 0;
       }
       #lampBezel {
-        width: min(148px, 44vh);
-        height: min(148px, 44vh);
-        padding: 8px;
+        width: min(220px, 66vh);
+        height: min(220px, 66vh);
+        padding: 12px;
       }
       #lampMain {
-        font-size: 1.15rem;
+        font-size: 1.5rem;
       }
-      #colCenter {
+      #unitsArea {
         display: flex;
         flex-direction: column;
         min-height: 0;
@@ -221,7 +234,7 @@
         overflow-y: auto;
         align-content: start;
       }
-      #colRight {
+      #controlsArea {
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -304,9 +317,9 @@
     </div>
 
     <!-- ACTIVE INTERCOM VIEW -->
-    <div id="intercomView" class="hidden pt-2 pb-1 space-y-2.5">
-      <!-- LEFT (Landscape Col 1): Status + Tally Lamp -->
-      <div id="colLeft" class="space-y-2.5">
+    <div id="intercomView" class="hidden pt-2 pb-1">
+      <!-- STATUS -->
+      <div id="statusArea">
         <div id="onAirBanner" class="lcd-panel rounded-2xl px-3 py-2 text-center transition-all shrink-0">
           <div class="flex items-center justify-between text-sm font-mono-tech font-bold text-white mb-1 px-1">
             <span>CH: <strong id="displayRoom" class="text-white font-extrabold">----</strong></span>
@@ -315,20 +328,10 @@
           <div id="onAirLabel" class="text-[9px] font-bold tracking-[0.25em] text-slate-400 uppercase">CHANNEL CLEAR</div>
           <div id="onAirNames" class="text-base font-mono-tech font-extrabold text-slate-300 truncate min-h-[24px] leading-tight">READY</div>
         </div>
-
-        <div id="lampWrap" class="py-1 flex flex-col items-center justify-center">
-          <div id="lampBezel" class="lamp-bezel w-52 h-52 rounded-full p-4 flex items-center justify-center">
-            <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
-              <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
-              <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
-              <span id="lampSubBottom" class="text-[10px] font-semibold opacity-75">短タップ / 長押し</span>
-            </div>
-          </div>
-        </div>
       </div>
 
-      <!-- CENTER (Landscape Col 2): Connected Units -->
-      <div id="colCenter">
+      <!-- CONNECTED UNITS (タップでトークON/OFF可能) -->
+      <div id="unitsArea">
         <div class="flex items-center justify-between px-1 mb-1 shrink-0">
           <span class="text-[9px] font-bold tracking-widest text-slate-600 uppercase">Connected Units</span>
           <span id="unitCount" class="text-[9px] font-mono-tech font-bold text-slate-700">0 ONLINE</span>
@@ -336,8 +339,19 @@
         <div id="unitList" class="grid grid-cols-2 gap-1.5 max-h-[68px] overflow-y-auto pr-0.5"></div>
       </div>
 
-      <!-- RIGHT (Landscape Col 3): Mode, Sidetone, Voice FX, REC & Leave -->
-      <div id="colRight" class="space-y-2">
+      <!-- TALLY LAMP -->
+      <div id="lampArea" class="py-1 flex flex-col items-center justify-center">
+        <div id="lampBezel" class="lamp-bezel w-52 h-52 rounded-full p-4 flex items-center justify-center">
+          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
+            <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
+            <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
+            <span id="lampSubBottom" class="text-[10px] font-semibold opacity-75">短タップ / 長押し</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div id="controlsArea" class="space-y-2">
         <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-400/35 border border-slate-400/60 shrink-0" data-no-touch="true">
           <button id="modePttBtn" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition">
             PTT (長押し)
@@ -1349,8 +1363,7 @@
         target.closest("[data-no-touch='true']") ||
         target.closest("button") ||
         target.closest("input") ||
-        target.closest("a") ||
-        target.closest("#unitList")
+        target.closest("a")
       );
     }
 
