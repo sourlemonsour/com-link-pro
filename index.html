@@ -217,13 +217,11 @@
       transition: height 0.08s linear, background-color 0.1s ease;
     }
     .mini-eq.is-rec .mini-eq-bar { background: #ef4444; }
-    /* 1.4s -> 2.8s（さらに1/2の速度でゆっくり点滅） */
     @keyframes pulseDotSlow {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.2; }
     }
     .animate-pulse-dot { animation: pulseDotSlow 2.8s ease-in-out infinite; }
-    /* LINKING用（少し速め） */
     @keyframes pulseDotLinking {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.3; }
@@ -234,17 +232,21 @@
       display: grid;
       grid-template-areas:
         "units"
+        "mode"
         "lamp"
         "controls";
-      gap: 8px;
+      gap: 12px;
+      padding-top: 10px;
+      padding-bottom: 6px;
     }
     #unitsArea { grid-area: units; }
+    #modeArea { grid-area: mode; }
     #lampArea { grid-area: lamp; }
     #controlsArea { grid-area: controls; }
 
-    /* 接続ユニットのスペースを倍の広さ（70px -> 140px）に固定 */
+    /* 接続ユニット：4つ分（2列×2行＝70px）を基準にし、5つ以上は内部スクロール */
     #unitList {
-      height: 140px;
+      height: 70px;
       overflow-y: auto;
       align-content: start;
     }
@@ -260,8 +262,9 @@
       #intercomView:not(.hidden) {
         display: grid;
         grid-template-columns: minmax(190px, 1.05fr) minmax(190px, 1.0fr) minmax(240px, 1.2fr);
-        grid-template-rows: 1fr;
+        grid-template-rows: auto 1fr;
         grid-template-areas:
+          "lamp mode controls"
           "lamp units controls";
         gap: 10px;
         flex: 1;
@@ -367,8 +370,8 @@
     </div>
 
     <!-- ACTIVE INTERCOM VIEW -->
-    <div id="intercomView" class="hidden pt-2 pb-1">
-      <!-- 接続ユニット（高さ倍・待機＝緑点灯 / トークON＝赤ゆっくり点滅・赤枠なし） -->
+    <div id="intercomView" class="hidden">
+      <!-- 接続ユニット（4つ分＝70px、5つ以上は内部スクロール、輪郭発光なし） -->
       <div id="unitsArea">
         <div class="flex items-center justify-between px-1 mb-1 shrink-0">
           <span class="text-[9px] font-bold tracking-widest text-sub uppercase">Connected Units</span>
@@ -377,6 +380,20 @@
         <div id="unitList" class="grid grid-cols-2 gap-1.5 pr-0.5"></div>
       </div>
 
+      <!-- PTT / HANDS-FREE / HOLD（タリーランプの上） -->
+      <div id="modeArea" class="grid grid-cols-[1fr_1fr_auto] gap-1 p-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
+        <button id="modePttBtn" type="button" class="py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
+          PTT (長押し)
+        </button>
+        <button id="modeHfBtn" type="button" class="py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider text-sub transition whitespace-nowrap">
+          HANDS-FREE
+        </button>
+        <button id="holdLockBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider preset-btn transition whitespace-nowrap">
+          🔓 HOLD
+        </button>
+      </div>
+
+      <!-- タリーランプ -->
       <div id="lampArea" class="py-1 flex flex-col items-center justify-center">
         <div id="lampBezel" class="lamp-bezel w-60 h-60 max-w-[64vw] max-h-[64vw] rounded-full p-4 flex items-center justify-center">
           <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
@@ -387,19 +404,8 @@
         </div>
       </div>
 
-      <div id="controlsArea" class="space-y-1.5">
-        <div class="grid grid-cols-[1fr_1fr_auto] gap-1 p-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
-          <button id="modePttBtn" type="button" class="py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
-            PTT (長押し)
-          </button>
-          <button id="modeHfBtn" type="button" class="py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider text-sub transition whitespace-nowrap">
-            HANDS-FREE
-          </button>
-          <button id="holdLockBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider preset-btn transition whitespace-nowrap">
-            🔓 HOLD
-          </button>
-        </div>
-
+      <!-- 下部コントロール -->
+      <div id="controlsArea" class="space-y-2">
         <div class="surface-panel rounded-xl px-2.5 py-1.5 space-y-0.5 shrink-0" data-no-touch="true">
           <div class="flex items-center justify-between">
             <label for="sidetoneSlider" class="text-[9px] font-bold tracking-widest text-sub uppercase">Side Tone (返り音量)</label>
@@ -1565,7 +1571,7 @@
       }
     });
 
-    // --- Units（待機＝緑点灯 / トークON＝赤ゆっくり点滅・赤枠なし） ---
+    // --- Units（待機＝緑フラット / トークON＝赤ゆっくり点滅・輪郭発光なし） ---
     function renderUnitsAndBanner() {
       const validEntries = Object.entries(members).filter(([_, info]) => info && typeof info.name === "string" && info.name.trim().length > 0);
       unitCount.textContent = `${validEntries.length} ONLINE`;
@@ -1577,8 +1583,8 @@
         const card = document.createElement("div");
         card.className = "unit-card rounded-lg px-2.5 flex items-center gap-2 min-w-0";
         const dotClass = activeTalk
-          ? "w-2.5 h-2.5 rounded-full shrink-0 bg-red-500 animate-pulse-dot shadow-[0_0_8px_rgba(239,68,68,0.85)]"
-          : "w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]";
+          ? "w-2.5 h-2.5 rounded-full shrink-0 bg-red-500 animate-pulse-dot"
+          : "w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-500";
         card.innerHTML = `<span class="${dotClass}"></span><span class="text-[11px] font-bold truncate">${unitName}${isMe ? " (YOU)" : ""}</span>`;
         unitList.appendChild(card);
       });
