@@ -61,25 +61,45 @@
       background: var(--bg-grad);
       color: var(--text-main);
       display: flex;
-      align-items: center;
-      justify-content: center;
+      align-items: stretch;
+      justify-content: stretch;
       touch-action: manipulation;
       transition: background 0.2s ease, color 0.2s ease;
     }
     .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
     #appShell {
-      width: min(calc(100vw - 20px), 426px);
-      max-height: calc(100dvh - 20px);
+      width: 100vw;
+      max-width: none;
+      height: 100dvh;
+      max-height: 100dvh;
+      padding:
+        calc(10px + env(safe-area-inset-top))
+        calc(12px + env(safe-area-inset-right))
+        calc(10px + env(safe-area-inset-bottom))
+        calc(12px + env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
+      border-radius: 0;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    #appShell.hold-armed {
+      border-color: rgba(245, 158, 11, 0.85);
+      box-shadow:
+        inset 0 0 0 2px rgba(245, 158, 11, 0.85),
+        inset 0 0 28px rgba(245, 158, 11, 0.22);
+    }
+    #appShell.tx-active {
+      border-color: #ef4444;
+      box-shadow:
+        inset 0 0 0 2px rgba(239, 68, 68, 0.9),
+        inset 0 0 32px rgba(239, 68, 68, 0.28);
     }
     .brushed-metal {
       background: var(--shell-grad);
       box-shadow:
         inset 0 1px 0 rgba(255,255,255,0.22),
-        inset 0 -1px 0 rgba(0,0,0,0.25),
-        0 14px 35px rgba(0,0,0,0.35);
-      border: 1px solid var(--shell-border);
+        inset 0 -1px 0 rgba(0,0,0,0.25);
+      border: 2px solid var(--shell-border);
     }
     .lcd-panel {
       background: linear-gradient(180deg, #131920 0%, #1b232d 100%);
@@ -116,6 +136,7 @@
       background: radial-gradient(circle at 35% 35%, #f3f6f9, #64748b);
       box-shadow: inset 0 1px 2px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.35);
       position: relative;
+      pointer-events: none;
     }
     .screw::after {
       content: ""; position: absolute; top: 50%; left: 18%; right: 18%; height: 1.5px;
@@ -147,21 +168,18 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 6px rgba(0,0,0,0.12);
       height: 32px;
     }
-    .touch-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      pointer-events: none;
-      border: 4px solid transparent;
-      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    #modeArea {
+      height: 42px;
+      align-items: center;
     }
-    .touch-overlay.hold-armed {
-      border-color: rgba(245, 158, 11, 0.8);
-      box-shadow: inset 0 0 28px rgba(245, 158, 11, 0.25);
-    }
-    .touch-overlay.tx-active {
-      border-color: rgba(239, 68, 68, 0.9);
-      box-shadow: inset 0 0 36px rgba(239, 68, 68, 0.28);
+    #modePttBtn, #modeHfBtn, #holdLockBtn {
+      height: 34px;
+      border: 1px solid transparent;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
     }
     input[type="range"] { accent-color: #38bdf8; }
     .slide-track {
@@ -230,14 +248,17 @@
 
     #intercomView:not(.hidden) {
       display: grid;
+      grid-template-rows: auto auto 1fr auto;
       grid-template-areas:
         "units"
         "mode"
         "lamp"
         "controls";
       gap: 12px;
+      flex: 1;
+      min-height: 0;
       padding-top: 10px;
-      padding-bottom: 6px;
+      padding-bottom: 4px;
     }
     #unitsArea { grid-area: units; }
     #modeArea { grid-area: mode; }
@@ -253,11 +274,15 @@
 
     @media (orientation: landscape) and (max-height: 560px) {
       #appShell {
-        width: calc(100vw - 20px);
+        width: 100vw;
         max-width: none;
-        height: calc(100dvh - 20px);
-        max-height: calc(100dvh - 20px);
-        padding: 10px 14px;
+        height: 100dvh;
+        max-height: 100dvh;
+        padding:
+          calc(8px + env(safe-area-inset-top))
+          calc(14px + env(safe-area-inset-right))
+          calc(8px + env(safe-area-inset-bottom))
+          calc(14px + env(safe-area-inset-left));
       }
       #intercomView:not(.hidden) {
         display: grid;
@@ -294,9 +319,7 @@
 </head>
 <body>
 
-  <div id="touchOverlay" class="touch-overlay"></div>
-
-  <div id="appShell" class="brushed-metal rounded-3xl px-3.5 py-2.5 relative z-10">
+  <div id="appShell" class="brushed-metal relative z-10">
     <div class="screw absolute top-2.5 left-2.5"></div>
     <div class="screw absolute top-2.5 right-2.5"></div>
     <div class="screw absolute bottom-2.5 left-2.5"></div>
@@ -327,7 +350,7 @@
     </div>
 
     <!-- SETUP VIEW -->
-    <div id="setupView" class="pt-3 pb-1 space-y-3">
+    <div id="setupView" class="pt-3 pb-1 space-y-3 max-w-md w-full mx-auto">
       <div class="space-y-1">
         <div class="flex items-center justify-between">
           <label for="roomInput" class="text-xs font-bold tracking-wider text-sub uppercase">4桁ルームID</label>
@@ -380,15 +403,15 @@
         <div id="unitList" class="grid grid-cols-2 gap-1.5 pr-0.5"></div>
       </div>
 
-      <!-- PTT / HANDS-FREE / HOLD（タリーランプの上） -->
+      <!-- PTT / HANDS-FREE / HOLD（タリーランプの上・高さ固定） -->
       <div id="modeArea" class="grid grid-cols-[1fr_1fr_auto] gap-1 p-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
-        <button id="modePttBtn" type="button" class="py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
+        <button id="modePttBtn" type="button" class="rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
           PTT (長押し)
         </button>
-        <button id="modeHfBtn" type="button" class="py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider text-sub transition whitespace-nowrap">
+        <button id="modeHfBtn" type="button" class="rounded-lg text-[10px] font-extrabold tracking-wider text-sub transition whitespace-nowrap">
           HANDS-FREE
         </button>
-        <button id="holdLockBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider preset-btn transition whitespace-nowrap">
+        <button id="holdLockBtn" type="button" class="px-2.5 rounded-lg text-[10px] font-extrabold tracking-wider preset-btn transition whitespace-nowrap">
           🔓 HOLD
         </button>
       </div>
@@ -531,7 +554,7 @@
     applyTheme(themeMode);
 
     // --- DOM ---
-    const touchOverlay = document.getElementById("touchOverlay");
+    const appShell = document.getElementById("appShell");
     const setupView = document.getElementById("setupView");
     const intercomView = document.getElementById("intercomView");
     const roomInput = document.getElementById("roomInput");
@@ -641,14 +664,14 @@
       }
     }
 
-    // --- Talk HOLD Lock ---
+    // --- Talk HOLD Lock（高さ・枠固定） ---
     function setTalkHoldLock(locked) {
       isTalkHoldLocked = Boolean(locked);
       if (isTalkHoldLocked) {
-        holdLockBtn.className = "px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider bg-amber-500 text-slate-950 shadow transition whitespace-nowrap";
+        holdLockBtn.className = "px-2.5 rounded-lg text-[10px] font-extrabold tracking-wider bg-amber-500 text-slate-950 shadow transition whitespace-nowrap";
         holdLockBtn.textContent = "🔒 HOLD";
       } else {
-        holdLockBtn.className = "px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider preset-btn transition whitespace-nowrap";
+        holdLockBtn.className = "px-2.5 rounded-lg text-[10px] font-extrabold tracking-wider preset-btn transition whitespace-nowrap";
         holdLockBtn.textContent = "🔓 HOLD";
       }
       syncLampAndOverlay();
@@ -1492,8 +1515,8 @@
     });
 
     function syncLampAndOverlay() {
-      touchOverlay.classList.toggle("tx-active", isTalking);
-      touchOverlay.classList.toggle("hold-armed", !isTalking && isLongPressHold);
+      appShell.classList.toggle("tx-active", isTalking);
+      appShell.classList.toggle("hold-armed", !isTalking && isLongPressHold);
       talkLamp.classList.remove("armed", "tx");
       if (isTalking) {
         talkLamp.classList.add("tx");
@@ -1523,12 +1546,12 @@
       talkMode = mode;
       if (mode === "ptt") {
         setTalkHoldLock(false);
-        modePttBtn.className = "py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap";
-        modeHfBtn.className = "py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider text-sub transition whitespace-nowrap";
+        modePttBtn.className = "rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap";
+        modeHfBtn.className = "rounded-lg text-[10px] font-extrabold tracking-wider text-sub transition whitespace-nowrap";
         updateTalkState(false);
       } else {
-        modeHfBtn.className = "py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider bg-emerald-600 text-white shadow transition whitespace-nowrap";
-        modePttBtn.className = "py-1.5 rounded-lg text-[10px] font-extrabold tracking-wider text-sub transition whitespace-nowrap";
+        modeHfBtn.className = "rounded-lg text-[10px] font-extrabold tracking-wider bg-emerald-600 text-white shadow transition whitespace-nowrap";
+        modePttBtn.className = "rounded-lg text-[10px] font-extrabold tracking-wider text-sub transition whitespace-nowrap";
         updateTalkState(true);
       }
     }
