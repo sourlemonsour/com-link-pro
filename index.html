@@ -1119,7 +1119,7 @@
       try {
         const file = new File([cur.blob], cur.filename, { type: "audio/mpeg" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: cur.filename });
+          await navigator.share({ files: [file] });
           recStatus.textContent = `P${selectedPartIdx + 1} 共有完了`;
           return;
         }
@@ -1139,17 +1139,43 @@
       }
     }
 
-    recPrevPartBtn.addEventListener("click", () => {
+    function selectPartAndPlay(nextIdx) {
       if (clipParts.length <= 1) return;
+      selectedPartIdx = (nextIdx + clipParts.length) % clipParts.length;
+      const cur = clipParts[selectedPartIdx];
+      if (!cur) return;
+
       recPreviewAudio.pause();
-      selectedPartIdx = (selectedPartIdx - 1 + clipParts.length) % clipParts.length;
-      syncClipUI();
+      recPreviewAudio.src = cur.url;
+      recPartLabel.textContent = `${selectedPartIdx + 1}/${clipParts.length}`;
+      recClipActions.classList.remove("hidden");
+
+      const mb = (cur.size / (1024 * 1024)).toFixed(1);
+      setupRecoveryText.textContent = `復元MP3 ${clipParts.length}パート (${mb}MB)`;
+      setupRecoveryTray.classList.remove("hidden");
+
+      ensurePreviewAnalyser();
+      startLevelMeter();
+
+      recPreviewAudio.play().then(() => {
+        recPlayBtn.textContent = "■ 停止";
+        setupRecoveryPlayBtn.textContent = "■ 停止";
+        recStatus.className = "text-[9px] font-mono-tech text-emerald-400 font-bold truncate";
+        recStatus.textContent = `PLAY P${selectedPartIdx + 1}/${clipParts.length}`;
+      }).catch(() => {
+        recPlayBtn.textContent = "▶ 試聴";
+        setupRecoveryPlayBtn.textContent = "▶ 試聴";
+        resetEqBars();
+        recStatus.className = "text-[9px] font-mono-tech text-sub font-bold truncate";
+        recStatus.textContent = `P${selectedPartIdx + 1}/${clipParts.length} 待機中`;
+      });
+    }
+
+    recPrevPartBtn.addEventListener("click", () => {
+      selectPartAndPlay(selectedPartIdx - 1);
     });
     recNextPartBtn.addEventListener("click", () => {
-      if (clipParts.length <= 1) return;
-      recPreviewAudio.pause();
-      selectedPartIdx = (selectedPartIdx + 1) % clipParts.length;
-      syncClipUI();
+      selectPartAndPlay(selectedPartIdx + 1);
     });
     recPlayBtn.addEventListener("click", togglePreviewPlay);
     setupRecoveryPlayBtn.addEventListener("click", togglePreviewPlay);
