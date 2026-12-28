@@ -315,7 +315,10 @@
           <span id="connText" class="text-[10px] font-mono-tech font-bold tracking-wider text-sub">STANDBY</span>
         </div>
         <div id="chBadge" class="hidden lcd-panel flex items-center px-2.5 py-1 rounded-xl shrink-0">
-          <span class="text-[10px] font-mono-tech font-bold text-slate-300 tracking-wider whitespace-nowrap">CH: <strong id="displayRoom" class="text-emerald-400 font-extrabold">----</strong></span>
+          <span class="flex items-baseline gap-1 font-mono-tech whitespace-nowrap leading-none">
+            <span class="text-[9px] font-bold text-slate-400 tracking-wider">CH:</span>
+            <strong id="displayRoom" class="text-[15px] text-emerald-400 font-extrabold tracking-wider leading-none">----</strong>
+          </span>
         </div>
       </div>
     </div>
@@ -374,12 +377,12 @@
         <div id="unitList" class="grid grid-cols-2 gap-1.5 pr-0.5"></div>
       </div>
 
-      <div id="lampArea" class="py-0.5 flex flex-col items-center justify-center">
-        <div id="lampBezel" class="lamp-bezel w-40 h-40 rounded-full p-3 flex items-center justify-center">
-          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-0.5 text-slate-200">
-            <span id="lampSubTop" class="text-[10px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
-            <span id="lampMain" class="text-lg font-black tracking-widest leading-tight">STANDBY</span>
-            <span id="lampSubBottom" class="text-[9px] font-semibold opacity-75">短タップ / 長押し</span>
+      <div id="lampArea" class="py-1 flex flex-col items-center justify-center">
+        <div id="lampBezel" class="lamp-bezel w-80 h-80 max-w-[78vw] max-h-[78vw] rounded-full p-5 flex items-center justify-center">
+          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1.5 text-slate-200">
+            <span id="lampSubTop" class="text-xs font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
+            <span id="lampMain" class="text-3xl font-black tracking-widest leading-tight">STANDBY</span>
+            <span id="lampSubBottom" class="text-[11px] font-semibold opacity-75">短タップ / 長押し</span>
           </div>
         </div>
       </div>
