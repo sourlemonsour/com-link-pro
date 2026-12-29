@@ -248,7 +248,7 @@
     }
     .animate-pulse-linking { animation: pulseDotLinking 1s ease-in-out infinite; }
 
-    /* 接続ユニット（枠あり）→ PTTバー1個分空け → PTTバー → ランプ → Side Tone → Voice FX → 録音ブロック */
+    /* 接続ユニット（6人分・枠あり）→ PTTバー1個分空け → PTTバー → ランプ → Side Tone → Voice FX → 録音ブロック */
     #intercomView:not(.hidden) {
       display: grid;
       grid-template-rows: auto auto auto auto 1fr;
@@ -287,9 +287,9 @@
       width: 100%;
     }
 
-    /* 接続ユニット：4つ分（2列×2行＝60px）を基準にし、5つ以上は内部スクロール */
+    /* 接続ユニット：6人分（2列×3行＝92px）を基準にし、7人以上は内部スクロール */
     #unitList {
-      height: 60px;
+      height: 92px;
       overflow-y: auto;
       align-content: start;
     }
@@ -418,7 +418,7 @@
 
     <!-- ACTIVE INTERCOM VIEW -->
     <div id="intercomView" class="hidden">
-      <!-- 接続ユニット（枠あり・4つ分＝60px・5つ以上は内部スクロール） -->
+      <!-- 接続ユニット（枠あり・6人分＝92px・7人以上は内部スクロール） -->
       <div id="unitsArea">
         <div class="flex items-center justify-between px-0.5 mb-0.5 shrink-0">
           <span class="text-[9px] font-bold tracking-widest text-sub uppercase">Connected Units</span>
@@ -442,7 +442,7 @@
 
       <!-- タリーランプ -->
       <div id="lampArea" class="py-0 flex flex-col items-center justify-center">
-        <div id="lampBezel" class="lamp-bezel w-[214px] h-[214px] max-w-[54vw] max-h-[54vw] rounded-full p-3.5 flex items-center justify-center">
+        <div id="lampBezel" class="lamp-bezel w-[200px] h-[200px] max-w-[50vw] max-h-[50vw] rounded-full p-3.5 flex items-center justify-center">
           <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
             <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
             <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
