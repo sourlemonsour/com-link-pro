@@ -171,8 +171,8 @@
     #modeArea {
       height: 34px;
       align-items: center;
-      margin-top: 34px; /* 接続ユニットとPTTバーの間をPTTバー1個分空ける */
-      margin-bottom: 12px; /* タリーランプ〜Side Tone と同じ間隔 */
+      margin-top: 34px;
+      margin-bottom: 12px;
     }
     #modePttBtn, #modeHfBtn, #holdLockBtn {
       height: 26px;
@@ -248,7 +248,7 @@
     }
     .animate-pulse-linking { animation: pulseDotLinking 1s ease-in-out infinite; }
 
-    /* 縦型（維持）：接続ユニット（6人分・枠あり）→ PTTバー1個分空け → PTTバー → ランプ → Side Tone → Voice FX → 録音ブロック */
+    /* 縦型：サイドトーンとボイチェンの間をPTTバー幅の半分（約17px）下げる */
     #intercomView:not(.hidden) {
       display: grid;
       grid-template-rows: auto auto auto auto 1fr;
@@ -281,6 +281,9 @@
       padding-top: 12px;
       min-height: 0;
     }
+    #voiceFxCard {
+      margin-top: 17px;
+    }
     #recBlock {
       grid-area: rec;
       align-self: end;
@@ -292,7 +295,7 @@
       align-content: start;
     }
 
-    /* 横型：左＝タリーランプだけ（枠内収め・干渉防止） / 中＝接続ユニットだけ / 右＝上から PTTバー・Side Tone・Voice FX・録音関係 */
+    /* 横型：左＝タリーランプ / 中＝接続ユニット / 右＝PTTバー・Side Tone・Voice FX・録音関係 */
     @media (orientation: landscape) and (max-height: 560px) {
       #appShell {
         width: 100vw;
@@ -367,29 +370,48 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 6px;
+        gap: 5px;
         min-width: 0;
         min-height: 0;
       }
       #modeArea {
         margin-top: 0;
         margin-bottom: 0;
-        height: 34px;
+        height: 32px;
       }
       #controlsArea {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
         padding-top: 0;
         min-height: 0;
+      }
+      #sidetoneCard {
+        padding: 4px 8px;
+        gap: 1px;
+      }
+      #voiceFxCard {
+        margin-top: 17px;
+        padding: 4px 8px;
+        gap: 3px;
+      }
+      #voiceFxCard .h-\[30px\],
+      #voiceFxCard .slide-track,
+      #voiceFxCard #fxControls {
+        height: 26px;
+      }
+      #voiceFxCard .slide-thumb {
+        height: 20px;
+        top: 2px;
       }
       #recBlock {
         align-self: stretch;
         margin-top: 0;
+        padding-top: 0;
       }
       #recActionRow { flex-wrap: nowrap; }
-      #recBtn { width: auto; flex: 1; padding-left: 8px; padding-right: 8px; }
-      #disconnectBtn { padding-left: 8px; padding-right: 8px; font-size: 10px; }
+      #recBtn { width: auto; flex: 1; padding-left: 8px; padding-right: 8px; padding-top: 5px; padding-bottom: 5px; }
+      #disconnectBtn { padding-left: 8px; padding-right: 8px; padding-top: 5px; padding-bottom: 5px; font-size: 10px; }
     }
   </style>
 </head>
@@ -401,7 +423,7 @@
     <div class="screw absolute bottom-2.5 left-2.5"></div>
     <div class="screw absolute bottom-2.5 right-2.5"></div>
 
-    <!-- HEADER（セットアップ中はSTANDBY / LINKING、入室中はCH表示） -->
+    <!-- HEADER -->
     <div class="flex items-center justify-between px-2 pt-0.5 pb-1.5 header-divider shrink-0 gap-2">
       <div class="min-w-0 shrink-0">
         <div class="text-[9px] font-bold tracking-[0.18em] text-sub uppercase leading-none whitespace-nowrap">Studio Intercom</div>
@@ -425,7 +447,7 @@
       </div>
     </div>
 
-    <!-- SETUP VIEW（画面中央配置） -->
+    <!-- SETUP VIEW -->
     <div id="setupView" class="my-auto py-4 space-y-3 max-w-md w-full mx-auto">
       <div class="space-y-1">
         <div class="flex items-center justify-between">
@@ -470,7 +492,6 @@
 
     <!-- ACTIVE INTERCOM VIEW -->
     <div id="intercomView" class="hidden">
-      <!-- 接続ユニット（枠あり・6人分＝92px・7人以上は内部スクロール） -->
       <div id="unitsArea">
         <div class="flex items-center justify-between px-0.5 mb-0.5 shrink-0">
           <span class="text-[9px] font-bold tracking-widest text-sub uppercase">Connected Units</span>
@@ -479,7 +500,6 @@
         <div id="unitList" class="grid grid-cols-2 gap-1 pr-0.5"></div>
       </div>
 
-      <!-- タリーランプ -->
       <div id="lampArea" class="py-0 flex flex-col items-center justify-center">
         <div id="lampBezel" class="lamp-bezel w-[200px] h-[200px] max-w-[50vw] max-h-[50vw] rounded-full p-3.5 flex items-center justify-center">
           <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
@@ -490,9 +510,7 @@
         </div>
       </div>
 
-      <!-- 横型右列まとめ（PTTバー → Side Tone → Voice FX → 録音関係） -->
       <div id="rightStack" class="contents">
-        <!-- PTT / HANDS-FREE / HOLD -->
         <div id="modeArea" class="grid grid-cols-[1fr_1fr_auto] gap-1 p-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
           <button id="modePttBtn" type="button" class="rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
             PTT (長押し)
@@ -505,9 +523,8 @@
           </button>
         </div>
 
-        <!-- 下部コントロール（Side Tone → Voice FX） -->
         <div id="controlsArea">
-          <div class="surface-panel rounded-xl px-2.5 py-1.5 space-y-0.5 shrink-0" data-no-touch="true">
+          <div id="sidetoneCard" class="surface-panel rounded-xl px-2.5 py-1.5 space-y-0.5 shrink-0" data-no-touch="true">
             <div class="flex items-center justify-between">
               <label for="sidetoneSlider" class="text-[9px] font-bold tracking-widest text-sub uppercase">Side Tone (返り音量)</label>
               <span id="sidetoneValue" class="text-[9px] font-mono-tech font-bold">0%</span>
@@ -515,7 +532,7 @@
             <input id="sidetoneSlider" type="range" min="0" max="100" value="0" class="w-full h-1.5 rounded-lg cursor-pointer" />
           </div>
 
-          <div class="surface-panel rounded-xl px-2.5 py-1.5 space-y-1 shrink-0" data-no-touch="true">
+          <div id="voiceFxCard" class="surface-panel rounded-xl px-2.5 py-1.5 space-y-1 shrink-0" data-no-touch="true">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="text-[9px] font-bold tracking-widest text-sub uppercase shrink-0">Voice FX</span>
@@ -542,7 +559,6 @@
           </div>
         </div>
 
-        <!-- 録音・退室・録音ステータス -->
         <div id="recBlock" class="space-y-1 shrink-0 pt-0.5" data-no-touch="true">
           <div id="recActionRow" class="flex items-center justify-between gap-2">
             <button id="recBtn" type="button"
@@ -615,7 +631,6 @@
     const SPLIT_DURATION_MS = 30 * 60 * 1000;
     const SPLIT_BYTES = 25 * 1024 * 1024;
 
-    // --- Theme (LIGHT / DARK only) ---
     const themeButtons = Array.from(document.querySelectorAll(".theme-btn"));
     let themeMode = localStorage.getItem("comlink_theme") === "light" ? "light" : "dark";
 
@@ -633,7 +648,6 @@
     themeButtons.forEach(btn => btn.addEventListener("click", () => applyTheme(btn.dataset.themeMode)));
     applyTheme(themeMode);
 
-    // --- DOM ---
     const appShell = document.getElementById("appShell");
     const setupView = document.getElementById("setupView");
     const intercomView = document.getElementById("intercomView");
@@ -696,7 +710,6 @@
 
     let currentFxMode = "off", activeFxNodes = [], wakeLock = null, sidetoneLevel = 0;
 
-    // IndexedDB + Split MP3 Recording state
     let idbPromise = null;
     let activeSessionId = null;
     let currentPartIndex = 0;
@@ -726,7 +739,6 @@
     let isLongPressHold = false, stateBeforeHold = false;
     let isFxUnlocked = false, slidePointerId = null, slideStartX = 0, slideMaxX = 0;
 
-    // --- Header status (STANDBY / LINKING / CH) ---
     function setConnectionStatus(status) {
       if (status === "online") {
         connBadge.classList.add("hidden");
@@ -744,7 +756,6 @@
       }
     }
 
-    // --- Talk HOLD Lock（高さ・枠固定） ---
     function setTalkHoldLock(locked) {
       isTalkHoldLocked = Boolean(locked);
       if (isTalkHoldLocked) {
@@ -759,16 +770,13 @@
     holdLockBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (!isTalkHoldLocked) {
-        if (!isTalking) {
-          setMode("hf");
-        }
+        if (!isTalking) setMode("hf");
         setTalkHoldLock(true);
       } else {
         setTalkHoldLock(false);
       }
     });
 
-    // --- Mini EQ Meter (REC & Preview) ---
     function resetEqBars() {
       recEq.classList.remove("is-active", "is-rec");
       recEqBars.forEach(b => { b.style.height = "2px"; });
@@ -777,12 +785,7 @@
     function updateEqFromAnalyser(analyser, isRecMode) {
       const bins = new Uint8Array(analyser.frequencyBinCount);
       analyser.getByteFrequencyData(bins);
-      const ranges = [
-        [1, 4],
-        [4, 9],
-        [9, 18],
-        [18, 32]
-      ];
+      const ranges = [[1, 4], [4, 9], [9, 18], [18, 32]];
       recEq.classList.add("is-active");
       recEq.classList.toggle("is-rec", isRecMode);
       ranges.forEach(([start, end], idx) => {
@@ -799,13 +802,9 @@
     function startLevelMeter() {
       if (meterRafId) return;
       const tick = () => {
-        if (isRecording && recAnalyser) {
-          updateEqFromAnalyser(recAnalyser, true);
-        } else if (!recPreviewAudio.paused && previewAnalyser) {
-          updateEqFromAnalyser(previewAnalyser, false);
-        } else {
-          resetEqBars();
-        }
+        if (isRecording && recAnalyser) updateEqFromAnalyser(recAnalyser, true);
+        else if (!recPreviewAudio.paused && previewAnalyser) updateEqFromAnalyser(previewAnalyser, false);
+        else resetEqBars();
         meterRafId = requestAnimationFrame(tick);
       };
       meterRafId = requestAnimationFrame(tick);
@@ -828,7 +827,6 @@
       } catch {}
     }
 
-    // --- IndexedDB ---
     function openRecDb() {
       if (idbPromise) return idbPromise;
       idbPromise = new Promise((resolve) => {
@@ -873,9 +871,7 @@
           items.forEach(it => store.put({ sessionId, partIndex: it.partIndex, seq: it.seq, data: it.data }));
           tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
         });
-      } catch (e) {
-        console.warn("IDB chunk write failed:", e);
-      }
+      } catch {}
     }
 
     function buildPartsFromRows(rows, unitName, rId) {
@@ -978,7 +974,6 @@
       recSaveBtn.textContent = total > 1 ? "⬇ 全保存" : "⬇ 保存";
       setupRecoverySaveBtn.textContent = total > 1 ? "⬇ 全保存" : "⬇ 保存";
       recClipActions.classList.remove("hidden");
-
       const totalMb = (clipParts.reduce((sum, p) => sum + p.size, 0) / (1024 * 1024)).toFixed(1);
       setupRecoveryText.textContent = `復元MP3 ${total}パート (計${totalMb}MB)`;
       setupRecoveryTray.classList.remove("hidden");
@@ -1037,10 +1032,8 @@
     }
 
     async function stopRecording() {
-      if (isStopping) return;
-      if (!isRecording && !recProcessorNode) return;
+      if (isStopping || (!isRecording && !recProcessorNode)) return;
       isStopping = true;
-
       isRecording = false;
       resetEqBars();
       if (recTimer) { clearInterval(recTimer); recTimer = null; }
@@ -1070,19 +1063,10 @@
           }
         }
         await flushPendingChunks();
-
         if (sessionToFinalize) {
-          await idbPutSession({
-            sessionId: sessionToFinalize,
-            roomId: roomSnap,
-            unitName: nameSnap,
-            startedAt: startedAtSnap,
-            completed: true
-          });
+          await idbPutSession({ sessionId: sessionToFinalize, roomId: roomSnap, unitName: nameSnap, startedAt: startedAtSnap, completed: true });
           let parts = await idbReadSessionParts(sessionToFinalize, nameSnap, roomSnap);
-          if (!parts.length && ramBackupChunks.length > 0) {
-            parts = buildPartsFromRows(ramBackupChunks, nameSnap, roomSnap);
-          }
+          if (!parts.length && ramBackupChunks.length > 0) parts = buildPartsFromRows(ramBackupChunks, nameSnap, roomSnap);
           if (parts.length) {
             revokeClipParts();
             clipSessionId = sessionToFinalize;
@@ -1097,21 +1081,13 @@
             recStatus.textContent = "録音データなし";
           }
         }
-      } catch (e) {
-        console.warn("stopRecording error:", e);
+      } catch {
         recStatus.className = "text-[9px] font-mono-tech text-red-400 font-bold truncate";
         recStatus.textContent = "確定エラー（再REC可）";
       } finally {
-        activeSessionId = null;
-        currentPartIndex = 0;
-        currentPartBytes = 0;
-        chunkSeq = 0;
-        pendingFlushChunks = [];
-        pendingFlushBytes = 0;
-        ramBackupChunks = [];
-        mp3Encoder = null;
-        resampleCarry = new Float32Array(0);
-        isStopping = false;
+        activeSessionId = null; currentPartIndex = 0; currentPartBytes = 0; chunkSeq = 0;
+        pendingFlushChunks = []; pendingFlushBytes = 0; ramBackupChunks = [];
+        mp3Encoder = null; resampleCarry = new Float32Array(0); isStopping = false;
       }
     }
 
@@ -1120,19 +1096,13 @@
       const combined = new Float32Array(resampleCarry.length + float32Array.length);
       combined.set(resampleCarry, 0);
       combined.set(float32Array, resampleCarry.length);
-      if (Math.abs(inputRate - targetRate) < 1) {
-        resampleCarry = new Float32Array(0);
-        return combined;
-      }
+      if (Math.abs(inputRate - targetRate) < 1) { resampleCarry = new Float32Array(0); return combined; }
       const ratio = inputRate / targetRate;
       const outLen = Math.floor(combined.length / ratio);
       const output = new Float32Array(outLen);
       for (let i = 0; i < outLen; i++) {
-        const pos = i * ratio;
-        const idx = Math.floor(pos);
-        const frac = pos - idx;
-        const s0 = combined[idx] || 0;
-        const s1 = combined[idx + 1] || s0;
+        const pos = i * ratio, idx = Math.floor(pos), frac = pos - idx;
+        const s0 = combined[idx] || 0, s1 = combined[idx + 1] || s0;
         output[i] = s0 + (s1 - s0) * frac;
       }
       resampleCarry = combined.slice(Math.floor(outLen * ratio));
@@ -1150,17 +1120,12 @@
 
     function formatElapsed(ms) {
       const totalSec = Math.floor(ms / 1000);
-      const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
-      const s = String(totalSec % 60).padStart(2, "0");
-      return `${m}:${s}`;
+      return `${String(Math.floor(totalSec / 60)).padStart(2, "0")}:${String(totalSec % 60).padStart(2, "0")}`;
     }
 
     async function toggleRecording() {
       if (isStopping) return;
-      if (isRecording) {
-        await stopRecording();
-        return;
-      }
+      if (isRecording) { await stopRecording(); return; }
       if (!audioCtx || !txGainNode) {
         recStatus.className = "text-[9px] font-mono-tech text-red-400 font-bold truncate";
         recStatus.textContent = "入室後に録音してください";
@@ -1171,83 +1136,47 @@
         recStatus.textContent = "MP3読込エラー";
         return;
       }
-
-      if (clipSessionId) {
-        await idbDeleteSession(clipSessionId);
-        clipSessionId = null;
-        revokeClipParts();
-        syncClipUI();
-      }
-
+      if (clipSessionId) { await idbDeleteSession(clipSessionId); clipSessionId = null; revokeClipParts(); syncClipUI(); }
       if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       const inputSampleRate = audioCtx.sampleRate || 44100;
       mp3Encoder = new window.lamejs.Mp3Encoder(1, 44100, 128);
       activeSessionId = "s_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
-      currentPartIndex = 0;
-      currentPartBytes = 0;
-      partStartedAt = Date.now();
-      chunkSeq = 0;
-      pendingFlushChunks = [];
-      pendingFlushBytes = 0;
-      ramBackupChunks = [];
-      resampleCarry = new Float32Array(0);
+      currentPartIndex = 0; currentPartBytes = 0; partStartedAt = Date.now(); chunkSeq = 0;
+      pendingFlushChunks = []; pendingFlushBytes = 0; ramBackupChunks = []; resampleCarry = new Float32Array(0);
+      await idbPutSession({ sessionId: activeSessionId, roomId: roomId || "0000", unitName: myName || "unit", startedAt: partStartedAt, completed: false });
 
-      await idbPutSession({
-        sessionId: activeSessionId,
-        roomId: roomId || "0000",
-        unitName: myName || "unit",
-        startedAt: partStartedAt,
-        completed: false
-      });
-
-      recAnalyser = audioCtx.createAnalyser();
-      recAnalyser.fftSize = 128;
-
+      recAnalyser = audioCtx.createAnalyser(); recAnalyser.fftSize = 128;
       recProcessorNode = audioCtx.createScriptProcessor(4096, 1, 1);
-      recSilentGain = audioCtx.createGain();
-      recSilentGain.gain.value = 0;
-
+      recSilentGain = audioCtx.createGain(); recSilentGain.gain.value = 0;
       recProcessorNode.onaudioprocess = (e) => {
         if (!isRecording || isStopping || !mp3Encoder) return;
-        const input = e.inputBuffer.getChannelData(0);
-        const resampled = resampleTo44100(input, inputSampleRate);
+        const resampled = resampleTo44100(e.inputBuffer.getChannelData(0), inputSampleRate);
         if (!resampled.length) return;
         const mp3buf = mp3Encoder.encodeBuffer(floatTo16BitPCM(resampled));
         if (mp3buf && mp3buf.length > 0) {
           const now = Date.now();
           if (currentPartBytes >= SPLIT_BYTES || (now - partStartedAt) >= SPLIT_DURATION_MS) {
-            currentPartIndex += 1;
-            currentPartBytes = 0;
-            partStartedAt = now;
-            chunkSeq = 0;
+            currentPartIndex += 1; currentPartBytes = 0; partStartedAt = now; chunkSeq = 0;
           }
           const bytes = new Uint8Array(mp3buf);
           const item = { partIndex: currentPartIndex, seq: chunkSeq++, data: bytes };
-          pendingFlushChunks.push(item);
-          ramBackupChunks.push(item);
-          pendingFlushBytes += bytes.byteLength;
-          currentPartBytes += bytes.byteLength;
+          pendingFlushChunks.push(item); ramBackupChunks.push(item);
+          pendingFlushBytes += bytes.byteLength; currentPartBytes += bytes.byteLength;
           scheduleFlush();
         }
       };
-
-      txGainNode.connect(recAnalyser);
-      txGainNode.connect(recProcessorNode);
-      recProcessorNode.connect(recSilentGain);
-      recSilentGain.connect(audioCtx.destination);
+      txGainNode.connect(recAnalyser); txGainNode.connect(recProcessorNode);
+      recProcessorNode.connect(recSilentGain); recSilentGain.connect(audioCtx.destination);
       startLevelMeter();
 
-      isRecording = true;
-      recStartTime = Date.now();
+      isRecording = true; recStartTime = Date.now();
       recBtn.className = "w-[158px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow whitespace-nowrap";
       recDot.className = "w-2 h-2 rounded-full bg-white animate-pulse-linking shrink-0";
       recBtnText.textContent = "STOP (自分の声)";
       recStatus.className = "text-[9px] font-mono-tech text-red-400 font-bold truncate";
       recStatus.textContent = "REC 00:00 (P1)";
-
       recTimer = setInterval(() => {
-        if (!isRecording) return;
-        recStatus.textContent = `REC ${formatElapsed(Date.now() - recStartTime)} (P${currentPartIndex + 1})`;
+        if (isRecording) recStatus.textContent = `REC ${formatElapsed(Date.now() - recStartTime)} (P${currentPartIndex + 1})`;
       }, 500);
     }
 
@@ -1256,30 +1185,22 @@
       const cur = clipParts[selectedPartIdx];
       if (!cur) return;
       if (recPreviewAudio.src !== cur.url) recPreviewAudio.src = cur.url;
-      ensurePreviewAnalyser();
-      startLevelMeter();
+      ensurePreviewAnalyser(); startLevelMeter();
       if (!recPreviewAudio.paused) {
-        recPreviewAudio.pause();
-        recPlayBtn.textContent = "▶ 試聴";
-        setupRecoveryPlayBtn.textContent = "▶ 試聴";
+        recPreviewAudio.pause(); recPlayBtn.textContent = "▶ 試聴"; setupRecoveryPlayBtn.textContent = "▶ 試聴";
       } else {
         recPreviewAudio.play().then(() => {
-          recPlayBtn.textContent = "■ 停止";
-          setupRecoveryPlayBtn.textContent = "■ 停止";
+          recPlayBtn.textContent = "■ 停止"; setupRecoveryPlayBtn.textContent = "■ 停止";
           recStatus.className = "text-[9px] font-mono-tech text-emerald-400 font-bold truncate";
           recStatus.textContent = `PLAY P${selectedPartIdx + 1}/${clipParts.length}`;
-        }).catch(() => {
-          recStatus.textContent = "再生エラー";
-        });
+        }).catch(() => { recStatus.textContent = "再生エラー"; });
       }
     }
 
-    /* 複数パートがある場合も、全部まとめて一度で保存・共有 */
     async function saveRecordedClip() {
       if (!clipParts.length) return;
       const total = clipParts.length;
       const files = clipParts.map(p => new File([p.blob], p.filename, { type: "audio/mpeg" }));
-
       try {
         if (navigator.canShare && navigator.canShare({ files })) {
           await navigator.share({ files });
@@ -1287,22 +1208,12 @@
           recStatus.textContent = total > 1 ? `全${total}パート共有完了` : "保存・共有完了";
           return;
         }
-      } catch (e) {
-        if (e && e.name === "AbortError") return;
-      }
-
+      } catch (e) { if (e && e.name === "AbortError") return; }
       try {
         for (let i = 0; i < clipParts.length; i++) {
-          const p = clipParts[i];
-          const a = document.createElement("a");
-          a.href = p.url;
-          a.download = p.filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          if (i < clipParts.length - 1) {
-            await new Promise(r => setTimeout(r, 350));
-          }
+          const p = clipParts[i], a = document.createElement("a");
+          a.href = p.url; a.download = p.filename; document.body.appendChild(a); a.click(); a.remove();
+          if (i < clipParts.length - 1) await new Promise(r => setTimeout(r, 350));
         }
         recStatus.className = "text-[9px] font-mono-tech text-emerald-400 font-bold truncate";
         recStatus.textContent = total > 1 ? `全${total}パート保存実行` : "保存実行";
@@ -1317,28 +1228,19 @@
       selectedPartIdx = (nextIdx + clipParts.length) % clipParts.length;
       const cur = clipParts[selectedPartIdx];
       if (!cur) return;
-
-      recPreviewAudio.pause();
-      recPreviewAudio.src = cur.url;
+      recPreviewAudio.pause(); recPreviewAudio.src = cur.url;
       recPartLabel.textContent = `${selectedPartIdx + 1}/${clipParts.length}`;
       recClipActions.classList.remove("hidden");
-
       const totalMb = (clipParts.reduce((sum, p) => sum + p.size, 0) / (1024 * 1024)).toFixed(1);
       setupRecoveryText.textContent = `復元MP3 ${clipParts.length}パート (計${totalMb}MB)`;
       setupRecoveryTray.classList.remove("hidden");
-
-      ensurePreviewAnalyser();
-      startLevelMeter();
-
+      ensurePreviewAnalyser(); startLevelMeter();
       recPreviewAudio.play().then(() => {
-        recPlayBtn.textContent = "■ 停止";
-        setupRecoveryPlayBtn.textContent = "■ 停止";
+        recPlayBtn.textContent = "■ 停止"; setupRecoveryPlayBtn.textContent = "■ 停止";
         recStatus.className = "text-[9px] font-mono-tech text-emerald-400 font-bold truncate";
         recStatus.textContent = `PLAY P${selectedPartIdx + 1}/${clipParts.length}`;
       }).catch(() => {
-        recPlayBtn.textContent = "▶ 試聴";
-        setupRecoveryPlayBtn.textContent = "▶ 試聴";
-        resetEqBars();
+        recPlayBtn.textContent = "▶ 試聴"; setupRecoveryPlayBtn.textContent = "▶ 試聴"; resetEqBars();
         recStatus.className = "text-[9px] font-mono-tech text-sub font-bold truncate";
         recStatus.textContent = `P${selectedPartIdx + 1}/${clipParts.length} 待機中`;
       });
@@ -1353,49 +1255,35 @@
     recClearBtn.addEventListener("click", clearRecordedClip);
     setupRecoveryClearBtn.addEventListener("click", clearRecordedClip);
     recPreviewAudio.addEventListener("ended", () => {
-      recPlayBtn.textContent = "▶ 試聴";
-      setupRecoveryPlayBtn.textContent = "▶ 試聴";
-      resetEqBars();
+      recPlayBtn.textContent = "▶ 試聴"; setupRecoveryPlayBtn.textContent = "▶ 試聴"; resetEqBars();
       recStatus.textContent = `MP3完了 (${clipParts.length}パート)`;
     });
     recPreviewAudio.addEventListener("pause", () => {
-      recPlayBtn.textContent = "▶ 試聴";
-      setupRecoveryPlayBtn.textContent = "▶ 試聴";
-      resetEqBars();
+      recPlayBtn.textContent = "▶ 試聴"; setupRecoveryPlayBtn.textContent = "▶ 試聴"; resetEqBars();
     });
 
-    // --- FX & Audio Pipeline ---
     function setFxLocked(locked) {
       isFxUnlocked = !locked;
       if (locked) {
-        fxControls.classList.add("hidden");
-        fxLockOverlay.classList.remove("hidden");
-        lockFxBtn.classList.add("hidden");
-        fxSlideThumb.style.transform = "translateX(0px)";
-        fxSlideThumb.textContent = "🔒";
+        fxControls.classList.add("hidden"); fxLockOverlay.classList.remove("hidden"); lockFxBtn.classList.add("hidden");
+        fxSlideThumb.style.transform = "translateX(0px)"; fxSlideThumb.textContent = "🔒";
       } else {
-        fxLockOverlay.classList.add("hidden");
-        fxControls.classList.remove("hidden");
-        lockFxBtn.classList.remove("hidden");
+        fxLockOverlay.classList.add("hidden"); fxControls.classList.remove("hidden"); lockFxBtn.classList.remove("hidden");
       }
     }
 
     fxSlideThumb.addEventListener("pointerdown", (e) => {
       e.stopPropagation(); e.preventDefault();
       slidePointerId = e.pointerId; slideStartX = e.clientX;
-      const trackRect = fxLockOverlay.getBoundingClientRect();
-      const thumbRect = fxSlideThumb.getBoundingClientRect();
+      const trackRect = fxLockOverlay.getBoundingClientRect(), thumbRect = fxSlideThumb.getBoundingClientRect();
       slideMaxX = Math.max(10, trackRect.width - thumbRect.width - 4);
-      fxSlideThumb.classList.add("dragging");
-      fxSlideThumb.setPointerCapture(e.pointerId);
+      fxSlideThumb.classList.add("dragging"); fxSlideThumb.setPointerCapture(e.pointerId);
     });
     fxSlideThumb.addEventListener("pointermove", (e) => {
       if (e.pointerId !== slidePointerId) return;
       const dx = Math.max(0, Math.min(slideMaxX, e.clientX - slideStartX));
       fxSlideThumb.style.transform = `translateX(${dx}px)`;
-      if (dx >= slideMaxX * 0.82) {
-        slidePointerId = null; fxSlideThumb.classList.remove("dragging"); setFxLocked(false);
-      }
+      if (dx >= slideMaxX * 0.82) { slidePointerId = null; fxSlideThumb.classList.remove("dragging"); setFxLocked(false); }
     });
     function resetSlideThumb(e) {
       if (e.pointerId !== slidePointerId) return;
@@ -1410,16 +1298,10 @@
 
     function highlightPreset(value) {
       const normalized = (value || "").trim().toLowerCase();
-      presetButtons.forEach(btn => {
-        const match = (btn.dataset.preset || "").toLowerCase() === normalized;
-        btn.classList.toggle("is-selected", match);
-      });
+      presetButtons.forEach(btn => btn.classList.toggle("is-selected", (btn.dataset.preset || "").toLowerCase() === normalized));
     }
     presetButtons.forEach(btn => btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      nameInput.value = btn.dataset.preset || "";
-      highlightPreset(nameInput.value);
-      clearError();
+      e.preventDefault(); nameInput.value = btn.dataset.preset || ""; highlightPreset(nameInput.value); clearError();
     }));
     nameInput.addEventListener("input", () => { highlightPreset(nameInput.value); clearError(); });
     randomRoomBtn.addEventListener("click", () => { roomInput.value = String(Math.floor(1000 + Math.random() * 9000)); clearError(); });
@@ -1438,34 +1320,22 @@
     }
 
     function buildPitchShifterChain(ctx, inputNode, outputNode, semitones, bufferTime = 0.085) {
-      const pitchRatio = Math.pow(2, semitones / 12);
-      const overlap = 0.5;
-      const modFreq = (1 - pitchRatio) / bufferTime;
-      const delayA = ctx.createDelay(0.5), delayB = ctx.createDelay(0.5);
-      const gainA = ctx.createGain(), gainB = ctx.createGain();
-      const sampleRate = ctx.sampleRate;
-      const tableLen = Math.max(512, Math.floor(sampleRate / Math.max(0.2, Math.abs(modFreq))));
-      const curveDelayA = new Float32Array(tableLen), curveDelayB = new Float32Array(tableLen);
-      const curveGainA = new Float32Array(tableLen), curveGainB = new Float32Array(tableLen);
+      const pitchRatio = Math.pow(2, semitones / 12), overlap = 0.5, modFreq = (1 - pitchRatio) / bufferTime;
+      const delayA = ctx.createDelay(0.5), delayB = ctx.createDelay(0.5), gainA = ctx.createGain(), gainB = ctx.createGain();
+      const sampleRate = ctx.sampleRate, tableLen = Math.max(512, Math.floor(sampleRate / Math.max(0.2, Math.abs(modFreq))));
+      const curveDelayA = new Float32Array(tableLen), curveDelayB = new Float32Array(tableLen), curveGainA = new Float32Array(tableLen), curveGainB = new Float32Array(tableLen);
       for (let i = 0; i < tableLen; i++) {
         const pA = i / tableLen, pB = (pA + overlap) % 1;
-        curveDelayA[i] = (modFreq >= 0 ? pA : 1 - pA) * bufferTime;
-        curveDelayB[i] = (modFreq >= 0 ? pB : 1 - pB) * bufferTime;
-        curveGainA[i] = Math.pow(Math.sin(Math.PI * pA), 1.15);
-        curveGainB[i] = Math.pow(Math.sin(Math.PI * pB), 1.15);
+        curveDelayA[i] = (modFreq >= 0 ? pA : 1 - pA) * bufferTime; curveDelayB[i] = (modFreq >= 0 ? pB : 1 - pB) * bufferTime;
+        curveGainA[i] = Math.pow(Math.sin(Math.PI * pA), 1.15); curveGainB[i] = Math.pow(Math.sin(Math.PI * pB), 1.15);
       }
       const controlBuf = ctx.createBuffer(4, tableLen, sampleRate);
-      controlBuf.copyToChannel(curveDelayA, 0); controlBuf.copyToChannel(curveDelayB, 1);
-      controlBuf.copyToChannel(curveGainA, 2); controlBuf.copyToChannel(curveGainB, 3);
-      const ctrlSrc = ctx.createBufferSource();
-      ctrlSrc.buffer = controlBuf; ctrlSrc.loop = true;
+      controlBuf.copyToChannel(curveDelayA, 0); controlBuf.copyToChannel(curveDelayB, 1); controlBuf.copyToChannel(curveGainA, 2); controlBuf.copyToChannel(curveGainB, 3);
+      const ctrlSrc = ctx.createBufferSource(); ctrlSrc.buffer = controlBuf; ctrlSrc.loop = true;
       const splitter = ctx.createChannelSplitter(4);
       ctrlSrc.connect(splitter);
-      splitter.connect(delayA.delayTime, 0); splitter.connect(delayB.delayTime, 1);
-      splitter.connect(gainA.gain, 2); splitter.connect(gainB.gain, 3);
-      inputNode.connect(delayA); inputNode.connect(delayB);
-      delayA.connect(gainA); delayB.connect(gainB);
-      gainA.connect(outputNode); gainB.connect(outputNode);
+      splitter.connect(delayA.delayTime, 0); splitter.connect(delayB.delayTime, 1); splitter.connect(gainA.gain, 2); splitter.connect(gainB.gain, 3);
+      inputNode.connect(delayA); inputNode.connect(delayB); delayA.connect(gainA); delayB.connect(gainB); gainA.connect(outputNode); gainB.connect(outputNode);
       ctrlSrc.start();
       return [ctrlSrc, splitter, delayA, delayB, gainA, gainB];
     }
@@ -1491,8 +1361,7 @@
         const nodes = buildPitchShifterChain(audioCtx, preFxNode, bus, -5, 0.092);
         const low = audioCtx.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 220; low.gain.value = 5.5;
         const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2350;
-        const comp = audioCtx.createDynamicsCompressor();
-        comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.14;
+        const comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.14;
         const trim = audioCtx.createGain(); trim.gain.value = 0.88;
         bus.connect(low); low.connect(lp); lp.connect(comp); comp.connect(trim); trim.connect(txGainNode);
         activeFxNodes = [...nodes, bus, low, lp, comp, trim];
@@ -1502,8 +1371,7 @@
         const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 380;
         const pk = audioCtx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 1850; pk.Q.value = 0.9; pk.gain.value = 2.5;
         const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3100; lp.Q.value = 0.7;
-        const comp = audioCtx.createDynamicsCompressor();
-        comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.18;
+        const comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.18;
         const trim = audioCtx.createGain(); trim.gain.value = 0.80;
         bus.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(comp); comp.connect(trim); trim.connect(txGainNode);
         activeFxNodes = [...nodes, bus, hp, pk, lp, comp, trim];
@@ -1515,8 +1383,7 @@
         const depth = audioCtx.createGain(); depth.gain.value = 0.008;
         lfo.connect(depth); depth.connect(dly.delayTime);
         const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 420;
-        const comp = audioCtx.createDynamicsCompressor();
-        comp.threshold.value = -22; comp.knee.value = 16; comp.ratio.value = 5.5; comp.attack.value = 0.003; comp.release.value = 0.12;
+        const comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -22; comp.knee.value = 16; comp.ratio.value = 5.5; comp.attack.value = 0.003; comp.release.value = 0.12;
         const trim = audioCtx.createGain(); trim.gain.value = 0.72;
         bus.connect(dly); dly.connect(hp); hp.connect(comp); comp.connect(trim); trim.connect(txGainNode);
         lfo.start();
@@ -1524,8 +1391,7 @@
       }
     }
     fxButtons.forEach(btn => btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const mode = btn.dataset.fx || "off";
+      e.stopPropagation(); const mode = btn.dataset.fx || "off";
       if (mode === "off") turnOffFxAndLock(); else applyVoiceFx(mode);
     }));
 
@@ -1536,10 +1402,8 @@
       micSourceNode = audioCtx.createMediaStreamSource(stream);
       micHpNode = audioCtx.createBiquadFilter(); micHpNode.type = "highpass"; micHpNode.frequency.value = 110;
       const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 4200;
-      const comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -24; comp.knee.value = 18; comp.ratio.value = 4;
-      preFxNode = comp;
-      txGainNode = audioCtx.createGain(); txGainNode.gain.value = 0.0001;
+      const comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -24; comp.knee.value = 18; comp.ratio.value = 4;
+      preFxNode = comp; txGainNode = audioCtx.createGain(); txGainNode.gain.value = 0.0001;
       const dest = audioCtx.createMediaStreamDestination();
       sidetoneGainNode = audioCtx.createGain(); sidetoneGainNode.gain.value = 0.0001;
       micSourceNode.connect(micHpNode); micHpNode.connect(lp); lp.connect(comp);
@@ -1552,24 +1416,14 @@
       if (!roomId || !myId || intercomView.classList.contains("hidden")) return;
       if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       const track = rawStream && rawStream.getAudioTracks()[0];
-      const micDead = !rawStream || !rawStream.active || !track || track.readyState === "ended";
-      if (!micDead) return;
-
+      if (!(!rawStream || !rawStream.active || !track || track.readyState === "ended")) return;
       try {
-        const newStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: { ideal: true },
-            noiseSuppression: { ideal: true },
-            autoGainControl: { ideal: true },
-            channelCount: 1
-          }
-        });
+        const newStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: { ideal: true }, noiseSuppression: { ideal: true }, autoGainControl: { ideal: true }, channelCount: 1 } });
         if (rawStream) rawStream.getTracks().forEach(t => { try { t.stop(); } catch {} });
         rawStream = newStream;
         if (audioCtx && micHpNode) {
           if (micSourceNode) { try { micSourceNode.disconnect(); } catch {} }
-          micSourceNode = audioCtx.createMediaStreamSource(rawStream);
-          micSourceNode.connect(micHpNode);
+          micSourceNode = audioCtx.createMediaStreamSource(rawStream); micSourceNode.connect(micHpNode);
         } else {
           processedStream = setupAudioPipeline(rawStream);
           const outTrack = processedStream.getAudioTracks()[0];
@@ -1582,29 +1436,23 @@
           }
         }
         updateTalkState(isTalking);
-      } catch (e) {
-        console.warn("Mic recovery failed:", e);
-      }
+      } catch {}
     }
 
     document.addEventListener("visibilitychange", async () => {
       if (document.visibilityState === "visible" && roomId && myId && myName) {
-        await requestWakeLock();
-        await recoverMicIfNeeded();
+        await requestWakeLock(); await recoverMicIfNeeded();
         update(ref(db, `rooms/${roomId}/members/${myId}`), { name: myName, talking: Boolean(isTalking) }).catch(() => {});
       }
     });
 
     function applySidetoneGain() {
       if (!sidetoneGainNode || !audioCtx) return;
-      const target = isTalking ? Math.max(0.0001, sidetoneLevel * 0.65) : 0.0001;
-      sidetoneGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.02);
+      sidetoneGainNode.gain.setTargetAtTime(isTalking ? Math.max(0.0001, sidetoneLevel * 0.65) : 0.0001, audioCtx.currentTime, 0.02);
     }
     sidetoneSlider.addEventListener("input", () => {
       const val = Number(sidetoneSlider.value);
-      sidetoneValue.textContent = `${val}%`;
-      sidetoneLevel = val / 100;
-      applySidetoneGain();
+      sidetoneValue.textContent = `${val}%`; sidetoneLevel = val / 100; applySidetoneGain();
     });
 
     function syncLampAndOverlay() {
@@ -1629,9 +1477,7 @@
       if (txGainNode && audioCtx) txGainNode.gain.setTargetAtTime(talking ? 1 : 0.0001, audioCtx.currentTime, 0.015);
       if (processedStream) processedStream.getAudioTracks().forEach(t => { t.enabled = talking; });
       applySidetoneGain();
-      if (roomId && myId && myName && !isDisconnecting) {
-        update(ref(db, `rooms/${roomId}/members/${myId}`), { name: myName, talking }).catch(() => {});
-      }
+      if (roomId && myId && myName && !isDisconnecting) update(ref(db, `rooms/${roomId}/members/${myId}`), { name: myName, talking }).catch(() => {});
       syncLampAndOverlay();
     }
 
@@ -1651,8 +1497,7 @@
 
     function clearGestureTimers() { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } }
     function startGesture(pointerId) {
-      if (intercomView.classList.contains("hidden") || activePointerId !== null) return;
-      if (isTalkHoldLocked) return;
+      if (intercomView.classList.contains("hidden") || activePointerId !== null || isTalkHoldLocked) return;
       activePointerId = pointerId; pressStartTime = Date.now(); isLongPressHold = false; stateBeforeHold = isTalking;
       clearGestureTimers();
       holdTimer = setTimeout(() => { if (activePointerId === pointerId) { isLongPressHold = true; updateTalkState(true); } }, LONG_PRESS_MS);
@@ -1687,20 +1532,15 @@
       }
     });
 
-    // --- Units（待機＝緑フラット / トークON＝赤ゆっくり点滅・輪郭発光なし） ---
     function renderUnitsAndBanner() {
       const validEntries = Object.entries(members).filter(([_, info]) => info && typeof info.name === "string" && info.name.trim().length > 0);
       unitCount.textContent = `${validEntries.length} ONLINE`;
       unitList.innerHTML = "";
       validEntries.forEach(([id, info]) => {
-        const unitName = info.name.trim();
-        const isMe = id === myId;
-        const activeTalk = Boolean(info.talking);
+        const unitName = info.name.trim(), isMe = id === myId, activeTalk = Boolean(info.talking);
         const card = document.createElement("div");
         card.className = "unit-card rounded-lg px-2.5 flex items-center gap-2 min-w-0";
-        const dotClass = activeTalk
-          ? "w-2.5 h-2.5 rounded-full shrink-0 bg-red-500 animate-pulse-dot"
-          : "w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-500";
+        const dotClass = activeTalk ? "w-2.5 h-2.5 rounded-full shrink-0 bg-red-500 animate-pulse-dot" : "w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-500";
         card.innerHTML = `<span class="${dotClass}"></span><span class="text-[11px] font-bold truncate">${unitName}${isMe ? " (YOU)" : ""}</span>`;
         unitList.appendChild(card);
       });
@@ -1807,8 +1647,7 @@
       if (isRecording || recProcessorNode) await stopRecording();
       clearGestureTimers(); activePointerId = null; isLongPressHold = false; syncLampAndOverlay();
       unsubs.forEach(fn => { try { fn(); } catch {} }); unsubs = [];
-      clearFxRouting();
-      Object.keys(peers).forEach(cleanupPeer); peers = {};
+      clearFxRouting(); Object.keys(peers).forEach(cleanupPeer); peers = {};
       if (roomId && myId) {
         const p1 = remove(ref(db, `rooms/${roomId}/members/${myId}`)).catch(() => {});
         const p2 = remove(ref(db, `rooms/${roomId}/signals/${myId}`)).catch(() => {});
@@ -1817,12 +1656,10 @@
       if (rawStream) { rawStream.getTracks().forEach(t => t.stop()); rawStream = null; }
       if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
       if (audioCtx) { try { await audioCtx.close(); } catch {} audioCtx = null; }
-      micSourceNode = null; micHpNode = null;
-      preFxNode = null; txGainNode = null; sidetoneGainNode = null;
+      micSourceNode = null; micHpNode = null; preFxNode = null; txGainNode = null; sidetoneGainNode = null;
       if (!silentExit) await releaseWakeLock();
       members = {}; roomId = ""; myId = ""; myName = ""; isDisconnecting = false;
-      displayRoom.textContent = "----";
-      disconnectBtn.classList.remove("is-leaving"); setFxLocked(true);
+      displayRoom.textContent = "----"; disconnectBtn.classList.remove("is-leaving"); setFxLocked(true);
       intercomView.classList.add("hidden"); setupView.classList.remove("hidden"); setConnectionStatus("standby");
     }
 
@@ -1833,8 +1670,7 @@
     modeHfBtn.addEventListener("click", () => setMode("hf"));
 
     function handlePageExit() {
-      isRecording = false;
-      resetEqBars();
+      isRecording = false; resetEqBars();
       if (recTimer) { clearInterval(recTimer); recTimer = null; }
       detachRecorderGraph();
       try {
