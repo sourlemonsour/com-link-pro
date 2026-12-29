@@ -85,13 +85,13 @@
     #appShell.hold-armed {
       border-color: rgba(245, 158, 11, 0.85);
       box-shadow:
-        inset 0 0 0 2px rgba(245, 158, 11, 0.85),
+        inset 0 0 0 3px rgba(245, 158, 11, 0.85),
         inset 0 0 28px rgba(245, 158, 11, 0.22);
     }
     #appShell.tx-active {
       border-color: #ef4444;
       box-shadow:
-        inset 0 0 0 2px rgba(239, 68, 68, 0.9),
+        inset 0 0 0 3px rgba(239, 68, 68, 0.9),
         inset 0 0 32px rgba(239, 68, 68, 0.28);
     }
     .brushed-metal {
@@ -99,7 +99,7 @@
       box-shadow:
         inset 0 1px 0 rgba(255,255,255,0.22),
         inset 0 -1px 0 rgba(0,0,0,0.25);
-      border: 2px solid var(--shell-border);
+      border: 3px solid var(--shell-border);
     }
     .lcd-panel {
       background: linear-gradient(180deg, #131920 0%, #1b232d 100%);
@@ -168,12 +168,13 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 6px rgba(0,0,0,0.12);
       height: 32px;
     }
+    /* PTTバーを元の細さに戻す（高さ固定でHOLD切り替え時のブレも防止） */
     #modeArea {
-      height: 42px;
+      height: 34px;
       align-items: center;
     }
     #modePttBtn, #modeHfBtn, #holdLockBtn {
-      height: 34px;
+      height: 26px;
       border: 1px solid transparent;
       box-sizing: border-box;
       display: inline-flex;
@@ -299,8 +300,8 @@
         align-items: stretch;
       }
       #lampArea { display: flex; align-items: center; justify-content: center; padding: 0; min-height: 0; }
-      #lampBezel { width: min(210px, 64vh); height: min(210px, 64vh); padding: 12px; }
-      #lampMain { font-size: 1.5rem; }
+      #lampBezel { width: min(170px, 52vh); height: min(170px, 52vh); padding: 10px; }
+      #lampMain { font-size: 1.25rem; }
       #unitsArea {
         display: flex; flex-direction: column; min-height: 0;
         background: var(--panel-bg); border: 1px solid var(--panel-border);
@@ -349,8 +350,8 @@
       </div>
     </div>
 
-    <!-- SETUP VIEW -->
-    <div id="setupView" class="pt-3 pb-1 space-y-3 max-w-md w-full mx-auto">
+    <!-- SETUP VIEW（画面中央配置） -->
+    <div id="setupView" class="my-auto py-4 space-y-3 max-w-md w-full mx-auto">
       <div class="space-y-1">
         <div class="flex items-center justify-between">
           <label for="roomInput" class="text-xs font-bold tracking-wider text-sub uppercase">4桁ルームID</label>
@@ -403,7 +404,7 @@
         <div id="unitList" class="grid grid-cols-2 gap-1.5 pr-0.5"></div>
       </div>
 
-      <!-- PTT / HANDS-FREE / HOLD（タリーランプの上・高さ固定） -->
+      <!-- PTT / HANDS-FREE / HOLD（スリム幅・高さ固定） -->
       <div id="modeArea" class="grid grid-cols-[1fr_1fr_auto] gap-1 p-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
         <button id="modePttBtn" type="button" class="rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
           PTT (長押し)
@@ -416,13 +417,13 @@
         </button>
       </div>
 
-      <!-- タリーランプ -->
+      <!-- タリーランプ（4/5サイズ：w-48 h-48） -->
       <div id="lampArea" class="py-1 flex flex-col items-center justify-center">
-        <div id="lampBezel" class="lamp-bezel w-60 h-60 max-w-[64vw] max-h-[64vw] rounded-full p-4 flex items-center justify-center">
+        <div id="lampBezel" class="lamp-bezel w-48 h-48 max-w-[56vw] max-h-[56vw] rounded-full p-3.5 flex items-center justify-center">
           <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
-            <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.22em] opacity-80">TALLY LAMP</span>
-            <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
-            <span id="lampSubBottom" class="text-[10px] font-semibold opacity-75">短タップ / 長押し</span>
+            <span id="lampSubTop" class="text-[10px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
+            <span id="lampMain" class="text-xl font-black tracking-widest leading-tight">STANDBY</span>
+            <span id="lampSubBottom" class="text-[9px] font-semibold opacity-75">短タップ / 長押し</span>
           </div>
         </div>
       </div>
@@ -463,12 +464,13 @@
           </div>
         </div>
 
-        <div class="space-y-1 shrink-0" data-no-touch="true">
+        <!-- ボイチェンとの間を広げて誤タップ防止 -->
+        <div class="space-y-1 shrink-0 mt-3 pt-1" data-no-touch="true">
           <div id="recActionRow" class="flex items-center justify-between gap-2">
             <button id="recBtn" type="button"
-              class="w-[144px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
+              class="w-[158px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
               <span id="recDot" class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
-              <span id="recBtnText">REC MP3</span>
+              <span id="recBtnText">REC (自分の声)</span>
             </button>
             <button id="disconnectBtn" type="button" class="disconnect-btn px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">
               DISCONNECT / 退室
@@ -965,9 +967,9 @@
       if (idbFlushTimer) { clearTimeout(idbFlushTimer); idbFlushTimer = null; }
       detachRecorderGraph();
 
-      recBtn.className = "w-[144px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap";
+      recBtn.className = "w-[158px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap";
       recDot.className = "w-2 h-2 rounded-full bg-red-500 shrink-0";
-      recBtnText.textContent = "REC MP3";
+      recBtnText.textContent = "REC (自分の声)";
       recStatus.className = "text-[9px] font-mono-tech text-amber-400 font-bold truncate";
       recStatus.textContent = "MP3確定中...";
 
@@ -1157,9 +1159,9 @@
 
       isRecording = true;
       recStartTime = Date.now();
-      recBtn.className = "w-[144px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow whitespace-nowrap";
+      recBtn.className = "w-[158px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shadow whitespace-nowrap";
       recDot.className = "w-2 h-2 rounded-full bg-white animate-pulse-linking shrink-0";
-      recBtnText.textContent = "STOP MP3";
+      recBtnText.textContent = "STOP (自分の声)";
       recStatus.className = "text-[9px] font-mono-tech text-red-400 font-bold truncate";
       recStatus.textContent = "REC 00:00 (P1)";
 
