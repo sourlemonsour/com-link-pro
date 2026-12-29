@@ -247,13 +247,14 @@
     }
     .animate-pulse-linking { animation: pulseDotLinking 1s ease-in-out infinite; }
 
+    /* ランプ下の余白をなくすため、lamp行はautoにしてcontrols側へ余白を逃がす */
     #intercomView:not(.hidden) {
       display: grid;
-      grid-template-rows: auto auto 1fr auto;
+      grid-template-rows: auto auto auto 1fr;
       grid-template-areas:
         "units"
-        "mode"
         "lamp"
+        "mode"
         "controls";
       gap: 6px;
       flex: 1;
@@ -262,9 +263,18 @@
       padding-bottom: 0;
     }
     #unitsArea { grid-area: units; }
-    #modeArea { grid-area: mode; }
     #lampArea { grid-area: lamp; }
-    #controlsArea { grid-area: controls; }
+    #modeArea { grid-area: mode; }
+    #controlsArea {
+      grid-area: controls;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+    #recBlock {
+      margin-top: auto;
+    }
 
     /* 接続ユニット：4つ分（2列×2行＝70px）を基準にし、5つ以上は内部スクロール */
     #unitList {
@@ -312,6 +322,7 @@
         overflow-y: auto; align-content: start;
       }
       #controlsArea { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 0; }
+      #recBlock { margin-top: 0; }
       #recActionRow { flex-wrap: nowrap; }
       #recBtn { width: auto; flex: 1; padding-left: 8px; padding-right: 8px; }
       #disconnectBtn { padding-left: 8px; padding-right: 8px; font-size: 10px; }
@@ -404,7 +415,18 @@
         <div id="unitList" class="grid grid-cols-2 gap-1.5 pr-0.5"></div>
       </div>
 
-      <!-- PTT / HANDS-FREE / HOLD（スリム幅・高さ固定） -->
+      <!-- タリーランプ（w-55 h-55 = 220px） -->
+      <div id="lampArea" class="py-0 flex flex-col items-center justify-center">
+        <div id="lampBezel" class="lamp-bezel w-[220px] h-[220px] max-w-[54vw] max-h-[54vw] rounded-full p-4 flex items-center justify-center">
+          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
+            <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
+            <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
+            <span id="lampSubBottom" class="text-[10px] font-semibold opacity-75">短タップ / 長押し</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PTT / HANDS-FREE / HOLD（ランプのすぐ下） -->
       <div id="modeArea" class="grid grid-cols-[1fr_1fr_auto] gap-1 p-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
         <button id="modePttBtn" type="button" class="rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
           PTT (長押し)
@@ -417,19 +439,8 @@
         </button>
       </div>
 
-      <!-- タリーランプ（w-55 h-55 = 220px） -->
-      <div id="lampArea" class="py-0 flex flex-col items-center justify-center">
-        <div id="lampBezel" class="lamp-bezel w-[220px] h-[220px] max-w-[54vw] max-h-[54vw] rounded-full p-4 flex items-center justify-center">
-          <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
-            <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
-            <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
-            <span id="lampSubBottom" class="text-[10px] font-semibold opacity-75">短タップ / 長押し</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 下部コントロール -->
-      <div id="controlsArea" class="space-y-1.5">
+      <!-- 下部コントロール（Side Tone / Voice FXをランプ直下に詰め、録音ブロックだけ最下部へ） -->
+      <div id="controlsArea">
         <div class="surface-panel rounded-xl px-2.5 py-1.5 space-y-0.5 shrink-0" data-no-touch="true">
           <div class="flex items-center justify-between">
             <label for="sidetoneSlider" class="text-[9px] font-bold tracking-widest text-sub uppercase">Side Tone (返り音量)</label>
@@ -464,8 +475,8 @@
           </div>
         </div>
 
-        <!-- 録音ステータスは底辺位置のまま左右フル幅に戻す -->
-        <div id="recBlock" class="space-y-1 shrink-0 mt-1.5 pt-0.5" data-no-touch="true">
+        <!-- 録音ブロックだけシェル最下部に残す -->
+        <div id="recBlock" class="space-y-1 shrink-0 pt-0.5" data-no-touch="true">
           <div id="recActionRow" class="flex items-center justify-between gap-2">
             <button id="recBtn" type="button"
               class="w-[158px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
