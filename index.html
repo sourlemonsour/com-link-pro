@@ -300,8 +300,8 @@
         align-items: stretch;
       }
       #lampArea { display: flex; align-items: center; justify-content: center; padding: 0; min-height: 0; }
-      #lampBezel { width: min(170px, 52vh); height: min(170px, 52vh); padding: 10px; }
-      #lampMain { font-size: 1.25rem; }
+      #lampBezel { width: min(190px, 58vh); height: min(190px, 58vh); padding: 12px; }
+      #lampMain { font-size: 1.35rem; }
       #unitsArea {
         display: flex; flex-direction: column; min-height: 0;
         background: var(--panel-bg); border: 1px solid var(--panel-border);
@@ -379,7 +379,7 @@
         <span id="setupRecoveryText" class="text-[10px] font-mono-tech font-bold text-amber-300 truncate">未保存の録音あり</span>
         <div class="flex items-center gap-1 shrink-0">
           <button id="setupRecoveryPlayBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-700 text-white text-[9px] font-bold">▶ 試聴</button>
-          <button id="setupRecoverySaveBtn" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-white text-[9px] font-bold">⬇ 保存</button>
+          <button id="setupRecoverySaveBtn" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-white text-[9px] font-bold">⬇ 全保存</button>
           <button id="setupRecoveryClearBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-600 text-white text-[9px] font-bold">✕</button>
         </div>
       </div>
@@ -390,7 +390,7 @@
         class="w-full py-3 rounded-xl bg-gradient-to-b from-sky-600 to-sky-800 text-white font-extrabold tracking-widest text-sm shadow-lg hover:from-sky-500 hover:to-sky-700 active:scale-[0.98] transition">
         CONNECT / 入室
       </button>
-      <p class="text-[10px] text-center text-sub">※ 約30分ごとにMP3パート分割退避（iOS保存の失敗防止）</p>
+      <p class="text-[10px] text-center text-sub">※ 約30分ごとにMP3パート分割退避（保存時は全パート一括）</p>
     </div>
 
     <!-- ACTIVE INTERCOM VIEW -->
@@ -417,13 +417,13 @@
         </button>
       </div>
 
-      <!-- タリーランプ（4/5サイズ：w-48 h-48） -->
+      <!-- タリーランプ（w-55 h-55 = 220px） -->
       <div id="lampArea" class="py-1 flex flex-col items-center justify-center">
-        <div id="lampBezel" class="lamp-bezel w-48 h-48 max-w-[56vw] max-h-[56vw] rounded-full p-3.5 flex items-center justify-center">
+        <div id="lampBezel" class="lamp-bezel w-[220px] h-[220px] max-w-[60vw] max-h-[60vw] rounded-full p-4 flex items-center justify-center">
           <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
-            <span id="lampSubTop" class="text-[10px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
-            <span id="lampMain" class="text-xl font-black tracking-widest leading-tight">STANDBY</span>
-            <span id="lampSubBottom" class="text-[9px] font-semibold opacity-75">短タップ / 長押し</span>
+            <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
+            <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
+            <span id="lampSubBottom" class="text-[10px] font-semibold opacity-75">短タップ / 長押し</span>
           </div>
         </div>
       </div>
@@ -464,8 +464,8 @@
           </div>
         </div>
 
-        <!-- ボイチェンとの間を広げて誤タップ防止 -->
-        <div class="space-y-1 shrink-0 mt-3 pt-1" data-no-touch="true">
+        <!-- ボイチェンとの間を広げつつ、下部ネジの少し上に揃えて配置 -->
+        <div id="recBlock" class="space-y-1 shrink-0 mt-3 pt-1 pb-3.5" data-no-touch="true">
           <div id="recActionRow" class="flex items-center justify-between gap-2">
             <button id="recBtn" type="button"
               class="w-[158px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
@@ -897,10 +897,12 @@
       const cur = clipParts[selectedPartIdx];
       recPreviewAudio.src = cur.url;
       recPartLabel.textContent = `${selectedPartIdx + 1}/${total}`;
+      recSaveBtn.textContent = total > 1 ? "⬇ 全保存" : "⬇ 保存";
+      setupRecoverySaveBtn.textContent = total > 1 ? "⬇ 全保存" : "⬇ 保存";
       recClipActions.classList.remove("hidden");
 
-      const mb = (cur.size / (1024 * 1024)).toFixed(1);
-      setupRecoveryText.textContent = `復元MP3 ${total}パート (${mb}MB)`;
+      const totalMb = (clipParts.reduce((sum, p) => sum + p.size, 0) / (1024 * 1024)).toFixed(1);
+      setupRecoveryText.textContent = `復元MP3 ${total}パート (計${totalMb}MB)`;
       setupRecoveryTray.classList.remove("hidden");
     }
 
@@ -1194,30 +1196,41 @@
       }
     }
 
+    /* 複数パートがある場合も、全部まとめて一度で保存・共有 */
     async function saveRecordedClip() {
       if (!clipParts.length) return;
-      const cur = clipParts[selectedPartIdx];
-      if (!cur) return;
+      const total = clipParts.length;
+      const files = clipParts.map(p => new File([p.blob], p.filename, { type: "audio/mpeg" }));
+
       try {
-        const file = new File([cur.blob], cur.filename, { type: "audio/mpeg" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file] });
-          recStatus.textContent = `P${selectedPartIdx + 1} 共有完了`;
+        if (navigator.canShare && navigator.canShare({ files })) {
+          await navigator.share({ files });
+          recStatus.className = "text-[9px] font-mono-tech text-emerald-400 font-bold truncate";
+          recStatus.textContent = total > 1 ? `全${total}パート共有完了` : "保存・共有完了";
           return;
         }
       } catch (e) {
         if (e && e.name === "AbortError") return;
       }
+
       try {
-        const a = document.createElement("a");
-        a.href = cur.url;
-        a.download = cur.filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        recStatus.textContent = `P${selectedPartIdx + 1} 保存実行`;
+        for (let i = 0; i < clipParts.length; i++) {
+          const p = clipParts[i];
+          const a = document.createElement("a");
+          a.href = p.url;
+          a.download = p.filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if (i < clipParts.length - 1) {
+            await new Promise(r => setTimeout(r, 350));
+          }
+        }
+        recStatus.className = "text-[9px] font-mono-tech text-emerald-400 font-bold truncate";
+        recStatus.textContent = total > 1 ? `全${total}パート保存実行` : "保存実行";
       } catch {
-        recStatus.textContent = "保存失敗（別パートを試す）";
+        recStatus.className = "text-[9px] font-mono-tech text-red-400 font-bold truncate";
+        recStatus.textContent = "保存失敗";
       }
     }
 
@@ -1232,8 +1245,8 @@
       recPartLabel.textContent = `${selectedPartIdx + 1}/${clipParts.length}`;
       recClipActions.classList.remove("hidden");
 
-      const mb = (cur.size / (1024 * 1024)).toFixed(1);
-      setupRecoveryText.textContent = `復元MP3 ${clipParts.length}パート (${mb}MB)`;
+      const totalMb = (clipParts.reduce((sum, p) => sum + p.size, 0) / (1024 * 1024)).toFixed(1);
+      setupRecoveryText.textContent = `復元MP3 ${clipParts.length}パート (計${totalMb}MB)`;
       setupRecoveryTray.classList.remove("hidden");
 
       ensurePreviewAnalyser();
