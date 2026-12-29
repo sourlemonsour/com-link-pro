@@ -170,18 +170,22 @@
     }
     #modeArea {
       height: 34px;
-      align-items: center;
+      align-items: stretch;
       margin-top: 34px;
       margin-bottom: 12px;
+      padding: 3px;
     }
     #modePttBtn, #modeHfBtn, #holdLockBtn {
-      height: 26px;
+      height: 100%;
+      min-height: 0;
       border: 1px solid transparent;
       box-sizing: border-box;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       line-height: 1;
+      padding-top: 0;
+      padding-bottom: 0;
     }
     input[type="range"] { accent-color: #38bdf8; }
     .slide-track {
@@ -511,7 +515,7 @@
       </div>
 
       <div id="rightStack" class="contents">
-        <div id="modeArea" class="grid grid-cols-[1fr_1fr_auto] gap-1 p-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
+        <div id="modeArea" class="grid grid-cols-[1fr_1fr_auto] gap-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
           <button id="modePttBtn" type="button" class="rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
             PTT (長押し)
           </button>
