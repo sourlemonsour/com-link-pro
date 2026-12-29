@@ -166,13 +166,13 @@
       background: var(--card-grad);
       border: 1px solid var(--card-border);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 6px rgba(0,0,0,0.12);
-      height: 30px;
+      height: 28px;
     }
     #modeArea {
       height: 34px;
       align-items: center;
-      margin-top: 0;
-      margin-bottom: 14px; /* タリーランプ〜Side Tone と同じ間隔 */
+      margin-top: 34px; /* 接続ユニットとPTTバーの間をPTTバー1個分空ける */
+      margin-bottom: 12px; /* タリーランプ〜Side Tone と同じ間隔 */
     }
     #modePttBtn, #modeHfBtn, #holdLockBtn {
       height: 26px;
@@ -248,7 +248,7 @@
     }
     .animate-pulse-linking { animation: pulseDotLinking 1s ease-in-out infinite; }
 
-    /* 接続ユニットとPTTバーの間を詰め、PTT〜ランプ〜Side Tone〜Voice FXが録音ボタンと重ならないよう配置 */
+    /* 接続ユニット（枠あり）→ PTTバー1個分空け → PTTバー → ランプ → Side Tone → Voice FX → 録音ブロック */
     #intercomView:not(.hidden) {
       display: grid;
       grid-template-rows: auto auto auto auto 1fr;
@@ -264,15 +264,21 @@
       padding-top: 4px;
       padding-bottom: 0;
     }
-    #unitsArea { grid-area: units; }
+    #unitsArea {
+      grid-area: units;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
     #modeArea { grid-area: mode; }
     #lampArea { grid-area: lamp; }
     #controlsArea {
       grid-area: controls;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      padding-top: 14px; /* PTTバー〜ランプと同じ間隔 */
+      gap: 4px;
+      padding-top: 12px; /* PTTバー〜ランプと同じ間隔 */
       min-height: 0;
     }
     #recBlock {
@@ -281,9 +287,9 @@
       width: 100%;
     }
 
-    /* 接続ユニット：4つ分（2列×2行＝64px）を基準にし、5つ以上は内部スクロール */
+    /* 接続ユニット：4つ分（2列×2行＝60px）を基準にし、5つ以上は内部スクロール */
     #unitList {
-      height: 64px;
+      height: 60px;
       overflow-y: auto;
       align-content: start;
     }
@@ -314,7 +320,7 @@
         padding-bottom: 0;
         align-items: stretch;
       }
-      #modeArea { margin-bottom: 0; }
+      #modeArea { margin-top: 0; margin-bottom: 0; }
       #lampArea { display: flex; align-items: center; justify-content: center; padding: 0; min-height: 0; }
       #lampBezel { width: min(210px, 64vh); height: min(210px, 64vh); padding: 14px; }
       #lampMain { font-size: 1.45rem; }
@@ -412,16 +418,16 @@
 
     <!-- ACTIVE INTERCOM VIEW -->
     <div id="intercomView" class="hidden">
-      <!-- 接続ユニット（4つ分＝64px、5つ以上は内部スクロール、輪郭発光なし） -->
+      <!-- 接続ユニット（枠あり・4つ分＝60px・5つ以上は内部スクロール） -->
       <div id="unitsArea">
-        <div class="flex items-center justify-between px-1 mb-0.5 shrink-0">
+        <div class="flex items-center justify-between px-0.5 mb-0.5 shrink-0">
           <span class="text-[9px] font-bold tracking-widest text-sub uppercase">Connected Units</span>
           <span id="unitCount" class="text-[9px] font-mono-tech font-bold text-sub">0 ONLINE</span>
         </div>
         <div id="unitList" class="grid grid-cols-2 gap-1 pr-0.5"></div>
       </div>
 
-      <!-- PTT / HANDS-FREE / HOLD（接続ユニットのすぐ下、ランプと等間隔） -->
+      <!-- PTT / HANDS-FREE / HOLD（接続ユニットからPTTバー1個分空けて配置） -->
       <div id="modeArea" class="grid grid-cols-[1fr_1fr_auto] gap-1 p-1 rounded-xl surface-panel shrink-0" data-no-touch="true">
         <button id="modePttBtn" type="button" class="rounded-lg text-[10px] font-extrabold tracking-wider bg-slate-900 text-white shadow transition whitespace-nowrap">
           PTT (長押し)
@@ -436,7 +442,7 @@
 
       <!-- タリーランプ -->
       <div id="lampArea" class="py-0 flex flex-col items-center justify-center">
-        <div id="lampBezel" class="lamp-bezel w-[230px] h-[230px] max-w-[58vw] max-h-[58vw] rounded-full p-3.5 flex items-center justify-center">
+        <div id="lampBezel" class="lamp-bezel w-[214px] h-[214px] max-w-[54vw] max-h-[54vw] rounded-full p-3.5 flex items-center justify-center">
           <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
             <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
             <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
