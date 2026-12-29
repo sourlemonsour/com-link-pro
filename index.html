@@ -292,7 +292,7 @@
       align-content: start;
     }
 
-    /* 横型：左＝タリーランプだけ / 中＝接続ユニットだけ / 右＝上から PTTバー・Side Tone・Voice FX・録音関係 */
+    /* 横型：左＝タリーランプだけ（枠内収め・干渉防止） / 中＝接続ユニットだけ / 右＝上から PTTバー・Side Tone・Voice FX・録音関係 */
     @media (orientation: landscape) and (max-height: 560px) {
       #appShell {
         width: 100vw;
@@ -307,7 +307,7 @@
       }
       #intercomView:not(.hidden) {
         display: grid;
-        grid-template-columns: minmax(190px, 0.95fr) minmax(190px, 1.0fr) minmax(260px, 1.35fr);
+        grid-template-columns: minmax(160px, 0.88fr) minmax(185px, 1.02fr) minmax(250px, 1.35fr);
         grid-template-rows: 1fr;
         grid-template-areas: "lamp units right";
         gap: 12px;
@@ -323,16 +323,30 @@
         align-items: center;
         justify-content: center;
         padding: 0;
+        min-width: 0;
         min-height: 0;
+        overflow: hidden;
       }
-      #lampBezel { width: min(216px, 68vh); height: min(216px, 68vh); padding: 14px; }
-      #lampMain { font-size: 1.45rem; }
+      #lampBezel {
+        width: min(176px, 60vh, 100%);
+        height: min(176px, 60vh, 100%);
+        max-width: 100%;
+        max-height: 100%;
+        aspect-ratio: 1 / 1;
+        padding: 12px;
+        flex-shrink: 0;
+      }
+      #lampSubTop { font-size: 9px; letter-spacing: 0.14em; }
+      #lampMain { font-size: 1.25rem; }
+      #lampSubBottom { font-size: 9px; }
 
       #unitsArea {
         grid-area: units;
         display: flex;
         flex-direction: column;
+        min-width: 0;
         min-height: 0;
+        overflow: hidden;
         background: var(--panel-bg);
         border: 1px solid var(--panel-border);
         border-radius: 14px;
@@ -354,6 +368,7 @@
         flex-direction: column;
         justify-content: space-between;
         gap: 6px;
+        min-width: 0;
         min-height: 0;
       }
       #modeArea {
@@ -371,7 +386,6 @@
       #recBlock {
         align-self: stretch;
         margin-top: 0;
-        pt: 0;
       }
       #recActionRow { flex-wrap: nowrap; }
       #recBtn { width: auto; flex: 1; padding-left: 8px; padding-right: 8px; }
