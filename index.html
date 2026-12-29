@@ -259,7 +259,7 @@
       flex: 1;
       min-height: 0;
       padding-top: 10px;
-      padding-bottom: 4px;
+      padding-bottom: 0;
     }
     #unitsArea { grid-area: units; }
     #modeArea { grid-area: mode; }
@@ -296,7 +296,7 @@
         flex: 1;
         min-height: 0;
         padding-top: 8px;
-        padding-bottom: 2px;
+        padding-bottom: 0;
         align-items: stretch;
       }
       #lampArea { display: flex; align-items: center; justify-content: center; padding: 0; min-height: 0; }
@@ -464,8 +464,8 @@
           </div>
         </div>
 
-        <!-- ボイチェンとの間を広げつつ、下部ネジの少し上に揃えて配置 -->
-        <div id="recBlock" class="space-y-1 shrink-0 mt-3 pt-1 pb-3.5" data-no-touch="true">
+        <!-- シェルの一番下に配置（四隅のネジと干渉しないようmx-3を付与） -->
+        <div id="recBlock" class="space-y-1 shrink-0 mt-3 pt-1" data-no-touch="true">
           <div id="recActionRow" class="flex items-center justify-between gap-2">
             <button id="recBtn" type="button"
               class="w-[158px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
@@ -477,7 +477,7 @@
             </button>
           </div>
 
-          <div class="rec-tray h-[26px] rounded-lg px-2 flex items-center justify-between gap-2">
+          <div class="rec-tray mx-3 h-[26px] rounded-lg px-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
               <span id="recEq" class="mini-eq" aria-hidden="true">
                 <span class="mini-eq-bar"></span>
