@@ -255,10 +255,10 @@
         "mode"
         "lamp"
         "controls";
-      gap: 12px;
+      gap: 6px;
       flex: 1;
       min-height: 0;
-      padding-top: 10px;
+      padding-top: 8px;
       padding-bottom: 0;
     }
     #unitsArea { grid-area: units; }
@@ -418,8 +418,8 @@
       </div>
 
       <!-- タリーランプ（w-55 h-55 = 220px） -->
-      <div id="lampArea" class="py-1 flex flex-col items-center justify-center">
-        <div id="lampBezel" class="lamp-bezel w-[220px] h-[220px] max-w-[60vw] max-h-[60vw] rounded-full p-4 flex items-center justify-center">
+      <div id="lampArea" class="py-0 flex flex-col items-center justify-center">
+        <div id="lampBezel" class="lamp-bezel w-[220px] h-[220px] max-w-[54vw] max-h-[54vw] rounded-full p-4 flex items-center justify-center">
           <div id="talkLamp" class="lamp-lens w-full h-full rounded-full flex flex-col items-center justify-center gap-1 text-slate-200">
             <span id="lampSubTop" class="text-[11px] font-mono-tech font-bold tracking-[0.2em] opacity-80">TALLY LAMP</span>
             <span id="lampMain" class="text-2xl font-black tracking-widest leading-tight">STANDBY</span>
@@ -429,7 +429,7 @@
       </div>
 
       <!-- 下部コントロール -->
-      <div id="controlsArea" class="space-y-2">
+      <div id="controlsArea" class="space-y-1.5">
         <div class="surface-panel rounded-xl px-2.5 py-1.5 space-y-0.5 shrink-0" data-no-touch="true">
           <div class="flex items-center justify-between">
             <label for="sidetoneSlider" class="text-[9px] font-bold tracking-widest text-sub uppercase">Side Tone (返り音量)</label>
@@ -464,8 +464,8 @@
           </div>
         </div>
 
-        <!-- シェルの一番下に配置（四隅のネジと干渉しないようmx-3を付与） -->
-        <div id="recBlock" class="space-y-1 shrink-0 mt-3 pt-1" data-no-touch="true">
+        <!-- 録音ステータスは底辺位置のまま左右フル幅に戻す -->
+        <div id="recBlock" class="space-y-1 shrink-0 mt-1.5 pt-0.5" data-no-touch="true">
           <div id="recActionRow" class="flex items-center justify-between gap-2">
             <button id="recBtn" type="button"
               class="w-[158px] shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition shadow-sm whitespace-nowrap">
@@ -477,7 +477,7 @@
             </button>
           </div>
 
-          <div class="rec-tray mx-3 h-[26px] rounded-lg px-2 flex items-center justify-between gap-2">
+          <div class="rec-tray h-[26px] rounded-lg px-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
               <span id="recEq" class="mini-eq" aria-hidden="true">
                 <span class="mini-eq-bar"></span>
